@@ -1,0 +1,23 @@
+name: Volta Cluster install
+on:
+  pull_request:
+    branches: [master]
+    paths: ['volta-cluster/**', '.github/workflows/cluster-install.yml', '.github/test-install.py']
+  push:
+    branches: [master]
+    paths: ['volta-cluster/**', '.github/workflows/cluster-install.yml', '.github/test-install.py']
+
+permissions:
+  contents: read
+
+jobs:
+  installer:
+    if: github.repository == 'opaopa6969/opaopa6969.github.io' && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: [self-hosted, Linux, X64, opaopa6969.github.io-ci]
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: sh -n volta-cluster/install.sh
+      - run: python3 -B .github/test-install.py
