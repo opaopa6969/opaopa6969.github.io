@@ -11,6 +11,8 @@ root = Path(__file__).resolve().parent.parent / "volta-cluster"
 sh = (root / "install.sh").read_text()
 ps = (root / "install.ps1").read_text()
 guide = (root / "index.md").read_text()
+apps = (root / "apps.md").read_text()
+history = sorted(set(re.findall(r"old=(v[\d.]+)", sh)))
 version = re.search(r"tag=(v[\d.]+)", sh)[1]
 download = "https://github.com/opaopa6969/opaopa6969.github.io/releases/download"
 fixture = b"fixture binary\n"
@@ -45,6 +47,11 @@ class TestInstaller(unittest.TestCase):
     def test_release(self):
         self.assertEqual(version, re.search(r"tag = '(v[\d.]+)'", ps)[1])
         self.assertIn("volta-cluster-" + version, guide)
+        self.assertIn("[追加製品の案内](apps/", guide)
+        self.assertIn("install --edition current volta-platform", guide)
+        self.assertIn("volta-cluster machine plan", apps)
+        self.assertIn("volta-cluster machine install", apps)
+        self.assertIn("volta-cluster machine pack", apps)
         self.assertIn(download, sh)
         self.assertIn(download, ps)
         for word in ("Read-Host", "Authorization", "gh release", "api.github.com", "Invoke-Expression"):
@@ -54,11 +61,26 @@ class TestInstaller(unittest.TestCase):
         self.assertTrue(sh.endswith('\ninstall_volta "$@"\n'))
         values = re.findall(r"\b[a-f0-9]{64}\b", sh + ps)
         self.assertEqual(len(values), len(set(values)))
-        self.assertEqual(len(values), 6 * (1 + len(set(re.findall(r"old=(v[\d.]+)", sh)))))
+        self.assertEqual(len(values), 6 * (1 + len(history)))
         self.assertEqual(len(re.findall(r"pin=[a-f0-9]{64}", sh)), 4)
         self.assertEqual(len(re.findall(r"\$pin = '[a-f0-9]{64}'", ps)), 2)
 
-    def probe(self, case, cpu="x86_64", system="Linux", expected="linux-amd64"):
+    def test_known_versions(self):
+        # Every supported release needs a separate backup pin on each OS/CPU.
+        self.assertTrue({"v0.1.0", "v0.2.0", "v0.3.0", "v0.4.0"}.issubset(history))
+        self.assertNotIn(version, history)
+        for old in history:
+            self.assertIn(old, guide)
+            self.assertEqual(4, sh.count(" old=" + old + " ;;"))
+            self.assertEqual(2, ps.count(" = '" + old + "'"))
+            for cpu, system, target in (
+                ("x86_64", "Linux", "linux-amd64"), ("aarch64", "Linux", "linux-arm64"),
+                ("x86_64", "Darwin", "darwin-amd64"), ("arm64", "Darwin", "darwin-arm64"),
+            ):
+                with self.subTest(version=old, asset=target):
+                    self.probe("upgrade", cpu, system, target, old)
+
+    def probe(self, case, cpu="x86_64", system="Linux", expected="linux-amd64", old="v0.1.0"):
         with tempfile.TemporaryDirectory() as d:
             home = Path(d)
             executable(home / "curl", mock)
@@ -67,7 +89,7 @@ class TestInstaller(unittest.TestCase):
             dest = home / "bin with ' and space"
             dest.mkdir()
             target = dest / "volta-cluster"
-            backup = dest / "volta-cluster.v0.1.0"
+            backup = dest / ("volta-cluster." + old)
             asset = "volta-cluster-" + expected
             args = ["/bin/sh", "-s", "--", "--bin-dir", str(dest)]
             if case == "offline" or case == "missing":
@@ -98,7 +120,7 @@ class TestInstaller(unittest.TestCase):
             if case == "ignored":
                 env.update(GH_TOKEN="test-only", GITHUB_TOKEN="test-only")
             script = re.sub(r"pin=[a-f0-9]{64}", "pin=" + sha256(fixture).hexdigest(), sh)
-            script = re.sub(r"[a-f0-9]{64}\) old=v0\.1\.0", sha256(previous).hexdigest()+") old=v0.1.0", script)
+            script = re.sub(r"[a-f0-9]{64}\) old=" + re.escape(old), sha256(previous).hexdigest()+") old="+old, script)
             ok = case in ("direct", "offline", "ignored", "upgrade")
             for _ in range(2 if ok else 1):
                 proc = subprocess.run(args, input=script, cwd=d, env=env, text=True,

@@ -3,7 +3,7 @@ title: Volta Cluster のインストール
 lang: ja
 ---
 
-# Volta Cluster v0.4.0
+# Volta Cluster v0.5.0
 
 **GitHub へのログイン、トークン、GitHub CLI は不要です。** 最初に入るのは Volta Cluster の実行ファイルだけです。管理者権限は使いません。常駐化、PATH の設定、クラスタへの参加や外部公開は行いません。
 
@@ -27,7 +27,7 @@ curl -qfsSL https://opaopa6969.github.io/volta-cluster/install.sh | sh
 
 ## 更新する
 
-v0.1.0、v0.2.0、v0.3.0 から更新できます。実行中の Volta Cluster を閉じてください。既知の旧版は同じフォルダーにバージョン名付きで退避します。不明な実行ファイルは上書きしません。
+v0.1.0、v0.2.0、v0.3.0、v0.4.0 から更新できます。実行中の Volta Cluster を閉じてください。既知の旧版は同じフォルダーにバージョン名付きで退避します。不明な実行ファイルは上書きしません。
 
 ```sh
 curl -qfsSL https://opaopa6969.github.io/volta-cluster/install.sh | sh -s -- --upgrade
@@ -39,7 +39,7 @@ curl -qfsSL https://opaopa6969.github.io/volta-cluster/install.sh | sh -s -- --u
 
 ## 手元にファイルを用意する
 
-[公開リリース v0.4.0](https://github.com/opaopa6969/opaopa6969.github.io/releases/tag/volta-cluster-v0.4.0) から下の表の2点を同じフォルダーに保存します。Intel / AMD の一般的な PC は x64、Apple Silicon は ARM64 を選びます。リリース下部にある Source code は公開サイト用で、導入には使いません。
+[公開リリース v0.5.0](https://github.com/opaopa6969/opaopa6969.github.io/releases/tag/volta-cluster-v0.5.0) から下の表の2点を同じフォルダーに保存します。Intel / AMD の一般的な PC は x64、Apple Silicon は ARM64 を選びます。リリース下部にある Source code は公開サイト用で、導入には使いません。
 
 | 環境 | インストーラー | x64 用 | ARM64 用 |
 | --- | --- | --- | --- |
@@ -49,14 +49,36 @@ curl -qfsSL https://opaopa6969.github.io/volta-cluster/install.sh | sh -s -- --u
 
 保存したフォルダーで `sh ./install.sh --from .` または `.\install.ps1 -From .` を実行します。通信は発生しません。取得元と内容を確認してから、お使いの端末で許可されたスクリプトを実行してください。
 
-[シェル版](https://github.com/opaopa6969/opaopa6969.github.io/blob/master/volta-cluster/install.sh) と [PowerShell 版](https://github.com/opaopa6969/opaopa6969.github.io/blob/master/volta-cluster/install.ps1) はどちらも、本体の SHA-256 をスクリプト内の固定値と照合します。[ファイル別の SHA-256](https://github.com/opaopa6969/opaopa6969.github.io/releases/download/volta-cluster-v0.4.0/SHA256SUMS) から手元でも確認できます。照合に失敗したら実行を中止し、同じ版を取り直してください。
+[シェル版](https://github.com/opaopa6969/opaopa6969.github.io/blob/master/volta-cluster/install.sh) と [PowerShell 版](https://github.com/opaopa6969/opaopa6969.github.io/blob/master/volta-cluster/install.ps1) はどちらも、本体の SHA-256 をスクリプト内の固定値と照合します。[ファイル別の SHA-256](https://github.com/opaopa6969/opaopa6969.github.io/releases/download/volta-cluster-v0.5.0/SHA256SUMS) から手元でも確認できます。照合に失敗したら実行を中止し、同じ版を取り直してください。
 
 ## 追加製品と認証
 
-ホームの「追加製品」から選んだものだけを導入できます。v0.4.0 の追加製品をオンラインで取得する場合は、各配布元を読み取れる GitHub CLI が必要です。
+**[Console、Platform、Index、Kamishibai など28製品の選び方と対応 OS](apps/)** を確認し、ホームの「追加製品」で「公開版」に絞り込めます。公開版には GitHub Token も `gh` も必要ありません。Bun と cloudflared は必要なときだけ各公式の配布元から取得します。限定版や運用版サーバーを準備する場合は、それぞれの配布元を読む権限が必要です。
 
-[公開された追加製品の一覧と個別の使い方](apps/) から、OS に合う ZIP を選んで試すこともできます。
+### WSL Ubuntu で Platform を試す
+
+v0.4.0 で「配布物を取得できません」と表示された場合は、先に本体を [更新](#更新する) してください。新しいカタログでは、Linux / WSL2 の CPython 3.10〜3.14 で次の手順を使えます。
+
+```sh
+"$HOME/.local/bin/volta-cluster" version
+"$HOME/.local/bin/volta-cluster" install --edition current volta-platform
+"$HOME/.local/bin/volta-cluster" apps run --edition current volta-platform --help
+```
+
+導入で既存のサービスを起動・停止することはありません。配備の操作には別に設定と権限が必要です。
+
+## 新しい端末へ移す
+
+1. 元の端末で `ui` を開き、「新しい端末へ」で引き継ぎたい製品を選び、「JSON を保存」を押します。Linux / WSL2 では「稼働を観測」も使えます。観測は名前の一致で、正常に応答できることまでは確認しません。
+2. 新しい端末に Cluster を入れて「新しい端末へ」→「新しい端末で確認」を開きます。保存した JSON を読み込み、配布元と OS、必要な実行環境を確認します。
+3. 「追加製品で … 件を確認」から選択を見直して導入します。ファイルに含まれるのは製品 ID だけです。既存の台帳、データ、アカウントや認証情報は別途用意してください。
+
+端末からの例も [追加製品の案内](apps/#製品の構成を渡す) にあります。右上の「図解ツアー」第1章で、引き継ぐ内容を音声と図で確認できます。
+
+## Tunnel の設定を作る
+
+Master の管理画面で「Tunnel 計画」を開き、「例を試す」で拠点ごとの経路や停止時の影響を確認できます。「設定を作る」では、ローカル管理の既存 Tunnel について各コネクタ用の YAML を作成します。鍵の中身は入力しません。接続や DNS の変更は個別に管理してください。図解ツアー第5章で説明しています。
 
 クラスタに参加するときは、運用者の招待と承認が必要です。本体をダウンロードしても管理権限は付与されません。
 
-[同梱ソフトウェアと教材のクレジット](https://github.com/opaopa6969/opaopa6969.github.io/releases/download/volta-cluster-v0.4.0/NOTICES.txt)
+[同梱ソフトウェアと教材のクレジット](https://github.com/opaopa6969/opaopa6969.github.io/releases/download/volta-cluster-v0.5.0/NOTICES.txt)

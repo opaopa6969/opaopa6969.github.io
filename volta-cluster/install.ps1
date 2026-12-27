@@ -7,7 +7,7 @@ param(
     [switch]$Setup
 )
 $ErrorActionPreference = 'Stop'
-$tag = 'v0.4.0'
+$tag = 'v0.5.0'
 if ($env:OS -ne 'Windows_NT') { throw 'Use install.sh on Unix.' }
 if ($Setup -and ([Console]::IsInputRedirected -or [Console]::IsOutputRedirected)) {
     throw '-Setup requires an interactive console.'
@@ -15,20 +15,22 @@ if ($Setup -and ([Console]::IsInputRedirected -or [Console]::IsOutputRedirected)
 switch ([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString()) {
     'X64' {
         $asset = 'volta-cluster-windows-amd64.exe'
-        $pin = 'a0a71d98d9ee60d7a1b3d707043d61e7f5308b018f98549c5e75cd7d9306479d'
+        $pin = 'd69a772e72c44685f15cf07fac29e5dd32a1522aff7cb64cecb3b566097cd863'
         $versions = @{
             '7f05774a6542153f281dd71338e38f1294889495b5836328ee87eccff9634f04' = 'v0.1.0'
             '3aa71a24b849d5a219b3c196ba4f156d4549466a20f91a939444623e4091614f' = 'v0.2.0'
             '441694a4998fd383d87edb1359f4175c8f77ee3f47ceeb26717f4c5ab52a9a6e' = 'v0.3.0'
+            'a0a71d98d9ee60d7a1b3d707043d61e7f5308b018f98549c5e75cd7d9306479d' = 'v0.4.0'
         }
     }
     'Arm64' {
         $asset = 'volta-cluster-windows-arm64.exe'
-        $pin = 'a8c6b7abddcf924a23d64f13ab126dd8e7602e242156a123fa9015b4088d86d4'
+        $pin = '145722b761e929606669553ff6e0a8b3e1cab6293baa4c5e79e77ad0960996aa'
         $versions = @{
             '86afc5ef399939d45a4ad164905542dbdc78e662c6ea4b13289c270fa02d8fe6' = 'v0.1.0'
             'a2ee52c6eb714485c0e5f7b7d5c6d751f8bb874337878375bd6e901bf55e60a1' = 'v0.2.0'
             'c38daa793cab87f23b7af6157379d5866cb59a27efb31a11318f87f8015ca15c' = 'v0.3.0'
+            'a8c6b7abddcf924a23d64f13ab126dd8e7602e242156a123fa9015b4088d86d4' = 'v0.4.0'
         }
     }
     default { throw 'Unsupported Windows CPU.' }
