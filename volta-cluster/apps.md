@@ -1,0 +1,98 @@
+---
+title: 必要な Volta 製品を選ぶ
+lang: ja
+permalink: /volta-cluster/apps/
+---
+
+# 必要な Volta 製品を選ぶ
+
+[Volta Cluster の導入](../) とは別に、使いたい製品だけを選べます。[追加製品の公開バイナリ](https://github.com/opaopa6969/opaopa6969.github.io/releases/tag/volta-apps-v0.5.0) は28製品、OS・CPU 別で54本です。公開版の取得に GitHub へのログイン、トークン、GitHub CLI は不要です。
+
+## やりたいことから選ぶ
+
+| 目的 | 製品 ID | 対応環境 |
+| --- | --- | --- |
+| サービス台帳を作り、MCP 設定やポートの重複を調べる | `volta-console` | 全6環境 |
+| 台本を編集して試写し、文章や動画にする | `kamishibai` | 全6環境 |
+| メモを並べる、開発履歴や監査記録を絞り込む | `volta-wm`、`volta-vcs`、`volta-yard` | 全6環境 |
+| 構成の確認や配備を管理する | `volta-platform` | Linux・WSL、CPython 3.10〜3.14 |
+| 手元のサービス一覧を表示し、runner の接続を試す | `volta-index` | Linux・WSL x64 と指定版の Bun |
+| MCP クライアントから台帳を調べ、ツールを使う | `volta-mcp` | Linux・WSL x64 と指定版の Bun |
+| データ変換や集計、画像・図の生成などを試す | 下記の17製品 | Linux・WSL x64 と指定版の Bun |
+| サービスへの転送、利用者の認証を管理する | `volta-gateway`、`volta-auth-server` | Linux・WSL x64 |
+| 端末からの通信の通過と遮断を管理する | `sekisho` | Linux・WSL x64、Windows x64 |
+
+全6環境は Linux、macOS、Windows の x64 と ARM64 です。WSL では Linux を選びます。ファイル名では x64 は `amd64`、Mac は `darwin` です。対象外の OS・CPU 向けのファイルを無理に実行しないでください。
+
+### 手元で処理できる17製品
+
+- データ変換・履歴・グラフには `volta-types`、`volta-lineage`、`volta-chart`。
+- 地図、住所や統計の処理には `volta-geo`、`volta-chiban`、`volta-corp`、`volta-estat`、`volta-jma`、`volta-kokudo`。
+- 画像や3D素材、動きの処理には `volta-image`、`volta-vrm`、`volta-motion`。
+- その他のデータ処理には `volta-events`、`volta-kb`、`volta-store`、`volta-wikidata`、`volta-fetch`。
+
+## Cluster から入れる
+
+この公開版のカタログは **Volta Cluster v0.5.0 用** です。`volta-cluster version` で本体の版を確認してください。旧版の「追加製品」は限定版を参照するため、このページのファイルを旧版の `--from` に渡しても使えません。ZIP 単体で試す手順も下にあります。
+
+`volta-cluster ui` の「追加製品」で「公開版」に絞り込み、必要なものを選んで「導入内容を確認」に進みます。利用者の権限で正規の配布元から取得する限定版が表示される場合もあります。公開版と限定版は別の配布物です。
+
+端末からも同じ操作ができます。以下はパスを通してある場合の例です。
+
+```sh
+volta-cluster apps list --distribution public
+volta-cluster apps plan volta-console kamishibai
+volta-cluster install volta-console kamishibai
+volta-cluster apps verify volta-console kamishibai
+volta-cluster apps run volta-console
+```
+
+最後の行で表示されたアドレスを同じ端末で開きます。Ctrl+C で終了してから `volta-cluster apps run kamishibai` で台本の見本を開けます。編集したファイルはブラウザーで保存してください。
+
+### WSL Ubuntu で Platform と Index を試す
+
+```sh
+volta-cluster install volta-platform
+volta-cluster apps run volta-platform --help
+```
+
+Index、MCP と17製品は実験段階の AOT 形式です。Linux x64 で [Bun 1.5.0](https://github.com/oven-sh/bun/releases/tag/bun-v1.5.0) の `bun-linux-x64.zip` が必要です。`bun-runtime` を選ぶと公式から取得し、他の場所の Bun や PATH を変更しません。
+
+```sh
+volta-cluster install bun-runtime volta-index volta-chart
+volta-cluster apps run volta-index --help
+volta-cluster apps run volta-chart --demo
+```
+
+## ZIP を個別に試す
+
+[配布一覧](https://github.com/opaopa6969/opaopa6969.github.io/releases/tag/volta-apps-v0.5.0) の Assets で `app-製品ID-版-OS-CPU.zip` を選びます。下部の Source code は公開サイト用です。ダウンロード後に [SHA256SUMS](https://github.com/opaopa6969/opaopa6969.github.io/releases/download/volta-apps-v0.5.0/SHA256SUMS) と一致することを確認してから、新しいフォルダーに展開してください。Linux なら `sha256sum ファイル名`、macOS なら `shasum -a 256 ファイル名`、Windows なら `Get-FileHash ファイル名 -Algorithm SHA256` で確認できます。
+
+例えば [Platform CLI の ZIP](https://github.com/opaopa6969/opaopa6969.github.io/releases/download/volta-apps-v0.5.0/app-volta-platform-ccd14ac-bin1-linux-any.zip) は Linux 用です。CPython 3.12 の場合、展開先で `python3.12 -B python3.12/cli/volta.pyc --help` を実行します。お使いの版に合わせて2か所の `3.12` を変更してください。その他の製品は同梱の README を参照してください。
+
+### 旧版の取得エラーが出た場合
+
+v0.4.0 では古い GitHub CLI が必要なオプションを使えない場合にも「配布物を取得できません」と表示されます。次の例は WSL Ubuntu の手元に新しいフォルダーを作成し、公開版の Platform CLI を照合してヘルプを表示します。既存の Cluster や PATH は変わりません。CPython 3.10〜3.14 を使用してください。
+
+```sh
+(
+  set -eu
+  umask 077
+  target="$HOME/volta-platform-ccd14ac-bin1"
+  file=app-volta-platform-ccd14ac-bin1-linux-any.zip
+  mkdir "$target"
+  cd "$target"
+  curl -qfsSL --proto '=https' --proto-redir '=https' -o "$file" "https://github.com/opaopa6969/opaopa6969.github.io/releases/download/volta-apps-v0.5.0/$file"
+  echo "1d81e630a152c3c7578f89c7a518c4f33fdede5cd9e6272dd72ccbea82a0f1bc  $file" | sha256sum -c -
+  python3 -m zipfile -e "$file" .
+  py=$(python3 -c 'import sys; print("%d.%d" % sys.version_info[:2])')
+  python3 -B "python$py/cli/volta.pyc" --help
+)
+```
+
+## 起動や移行の前に
+
+- Console は台帳編集用、Platform は管理 CLI、Index は端末内の一覧・接続表示です。これらを導入しても、既存のサーバー、利用者、DB、設定やクラスターへの参加権は移りません。
+- Kamishibai の試写の人物は見本です。動画出力には別途 CPython、ライブラリ、フォント、ffmpeg などが必要です。動画に使う人物素材や音声は利用者が用意します。
+- Gateway、Auth Server、関所は同梱の案内で設定と待受範囲を確認してから起動してください。外部に公開するサービスや認証の設定は個別に管理してください。
+- Cloudflare Tunnel 用には `cloudflared` を選べます。[Cloudflare 公式](https://github.com/cloudflare/cloudflared/releases/tag/2026.12.2) から取得します。新しい端末でトンネルの設定を作っても、自動接続や DNS の変更はありません。
