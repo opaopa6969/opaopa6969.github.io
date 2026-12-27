@@ -1,163 +1,134 @@
-"""Exercise the public installer without network access or GitHub secrets."""
+"""Public one-liner tests, using only local fixtures."""
 from hashlib import sha256
 from pathlib import Path
 import os
-import pty
 import re
-import select
-import signal
 import subprocess
-import termios
-import time
 import tempfile
 import unittest
 
 root = Path(__file__).resolve().parent.parent / "volta-cluster"
 sh = (root / "install.sh").read_text()
 ps = (root / "install.ps1").read_text()
-binary = b"fixture for one release"
-installer = b"""#!/bin/sh
-set -eu
-test -z "${GH_TOKEN:-}${GITHUB_TOKEN:-}"
-test "$1" = --from && test "$3" = --bin-dir && test "$5" = --sha256
-test "$7" = --upgrade
-test "$(sha256sum "$2/volta-cluster-linux-amd64" | cut -d' ' -f1)" = "$6" || exit 3
-test "$(cat "$2/SHA256SUMS")" = "$6  volta-cluster-linux-amd64"
-mkdir -p "$4"
-cp "$2/volta-cluster-linux-amd64" "$4/installed"
-"""
+guide = (root / "index.md").read_text()
+version = re.search(r"tag=(v[\d.]+)", sh)[1]
+download = "https://github.com/opaopa6969/opaopa6969.github.io/releases/download"
+fixture = b"fixture binary\n"
+previous = b"previous binary\n"
+
 mock = r"""#!/usr/bin/python3
-from pathlib import Path
 import os, sys
-params=sys.argv[1:]
-header=sys.stdin.read()
-out=Path(params[params.index('-o')+1])
-assert 'GH_TOKEN' not in os.environ and 'GITHUB_TOKEN' not in os.environ
-assert params[0]=='-q' and '=https' in params
-assert 'test-only-value' not in str(params) and 'signed-link' not in str(params)
-case=os.environ['CASE']
-if '--config' not in params:
-    assert header=='Authorization: Bearer test-only-value\n' and '@-' in params
-    assert params[-1].startswith('https://api.github.com/repos/opaopa6969/volta-cluster/releases/assets/')
-    if case=='unexpected':
-        print('302 https://release-assets.githubusercontent.com.example.org/not-allowed')
-    elif case=='direct':
-        out.write_bytes(Path(out.name).read_bytes())
-        print('200 ')
-    elif case=='lost':
-        sys.exit(22)
-    elif case.isdigit():
-        print(case+' ')
-    else:
-        print('302 https://release-assets.githubusercontent.com/abc?sig=signed-link&test=1')
-else:
-    assert 'Bearer' not in header and header.startswith('url = "https://release-assets.githubusercontent.com/')
-    out.write_bytes(b'altered' if case==out.name else Path(out.name).read_bytes())
-    print('503' if case=='storage' else '200')
+from pathlib import Path
+params = sys.argv[1:]
+assert not os.getenv("GH_TOKEN") and not os.getenv("GITHUB_TOKEN")
+assert "test-only" not in str(params)
+assert params[0] == "-q" and "-L" in params and params.count("=https") == 2
+assert "-H" not in params and "--header" not in params and "--user" not in params
+assert sys.stdin.read() == ""
+assert params[-1] == os.environ["EXPECTED"]
+Path("requested").touch()
+case = os.environ["CASE"]
+if case == "lost":
+    sys.exit(22)
+out = Path(params[params.index("-o") + 1])
+out.write_bytes(b"altered" if case == "bad" else b"fixture binary\n")
+print(case if case.isdecimal() else "200")
 """
 
 
-def fixture(base):
-    (base / "volta-cluster-linux-amd64").write_bytes(binary)
-    (base / "install.sh").write_bytes(installer)
-    for name, content in {
-        "curl": mock,
-        "gh": "#!/bin/sh\ntouch invoked-gh\nexit 88\n",
-        "uname": "#!/bin/sh\ncase $1 in -s) echo Linux;; -m) echo \"$CPU\";; esac\n",
-    }.items():
-        (base / name).write_text(content)
-        (base / name).chmod(0o700)
-    test = re.sub(r'(fetch \d+ install.sh )[0-9a-f]{64}', r'\g<1>' + sha256(installer).hexdigest(), sh)
-    test = re.sub(r'(linux-amd64\)\s+id=\d+; pin=)[0-9a-f]{64}', r'\g<1>' + sha256(binary).hexdigest(), test)
-    return test
+def executable(path, text):
+    path.write_text(text)
+    path.chmod(0o700)
 
 
 class TestInstaller(unittest.TestCase):
     def test_release(self):
-        self.assertEqual(re.search(r'tag=(v[\d.]+)', sh)[1], re.search(r"tag = '(v[\d.]+)'", ps)[1])
-        pins = re.findall(r'\b[a-f0-9]{64}\b', sh + ps)
-        self.assertEqual(8, len(set(pins)))
-        self.assertEqual(8, len(pins))
-        self.assertNotIn("Invoke-Expression", ps)
+        self.assertEqual(version, re.search(r"tag = '(v[\d.]+)'", ps)[1])
+        self.assertIn("volta-cluster-" + version, guide)
+        self.assertIn(download, sh)
+        self.assertIn(download, ps)
+        for word in ("Read-Host", "Authorization", "gh release", "api.github.com", "Invoke-Expression"):
+            self.assertNotIn(word, sh + ps)
         self.assertIn("$request.AllowAutoRedirect = $false", ps)
-        self.assertNotIn("gh release", sh + ps)
+        self.assertIn("$request.UseDefaultCredentials = $false", ps)
+        self.assertTrue(sh.endswith('\ninstall_volta "$@"\n'))
+        values = re.findall(r"\b[a-f0-9]{64}\b", sh + ps)
+        self.assertEqual(len(values), len(set(values)))
+        self.assertEqual(len(values), 6 * (1 + len(set(re.findall(r"old=(v[\d.]+)", sh)))))
+        self.assertEqual(len(re.findall(r"pin=[a-f0-9]{64}", sh)), 4)
+        self.assertEqual(len(re.findall(r"\$pin = '[a-f0-9]{64}'", ps)), 2)
 
-    def test_tty_restored(self):
-        # A pipe carries the script, so input must come from the controlling tty.
-        # Only dummy values and a fake curl are used here.
+    def probe(self, case, cpu="x86_64", system="Linux", expected="linux-amd64"):
         with tempfile.TemporaryDirectory() as d:
-            script = Path(d)/"get.sh"
-            script.write_text(fixture(Path(d)))
-            for case in ("direct", "401", "cancel"):
-                payload = b"\x03" if case=="cancel" else b"test-only-value\n"
-                with self.subTest(case=case):
-                    pid, master = pty.fork()
-                    if pid == 0:
-                        os.chdir(d)
-                        stream = os.open(script, os.O_RDONLY)
-                        os.dup2(stream, 0)
-                        os.execve("/bin/sh", ["sh","-s","--","--upgrade"],
-                                  dict(HOME=d, PATH=d + ":/bin:/usr/bin", CPU="x86_64", CASE=case))
-                    output = b""
-                    sent = False
-                    finished = False
-                    try:
-                        deadline = time.monotonic() + 6
-                        while time.monotonic() < deadline:
-                            if select.select([master], [], [], .05)[0]:
-                                try:
-                                    output += os.read(master, 4096)
-                                except OSError:
-                                    pass
-                            if not sent and b"hidden): " in output:
-                                self.assertFalse(termios.tcgetattr(master)[3] & termios.ECHO)
-                                os.write(master, payload)
-                                sent = True
-                            child, status = os.waitpid(pid, os.WNOHANG)
-                            if child:
-                                finished = True
-                                self.assertEqual(os.waitstatus_to_exitcode(status) == 0, case == "direct")
-                                break
-                        self.assertTrue(finished and sent)
-                        self.assertTrue(termios.tcgetattr(master)[3] & termios.ECHO)
-                        self.assertNotIn(b"test-only-value", output)
-                    finally:
-                        if not finished:
-                            os.kill(pid, signal.SIGKILL)
-                            os.waitpid(pid, 0)
-                        os.close(master)
+            home = Path(d)
+            executable(home / "curl", mock)
+            executable(home / "gh", "#!/bin/sh\ntouch invoked-gh\nexit 88\n")
+            executable(home / "uname", '#!/bin/sh\ncase $1 in -s) echo "$OS";; -m) echo "$CPU";; esac\n')
+            dest = home / "bin with ' and space"
+            dest.mkdir()
+            target = dest / "volta-cluster"
+            backup = dest / "volta-cluster.v0.1.0"
+            asset = "volta-cluster-" + expected
+            args = ["/bin/sh", "-s", "--", "--bin-dir", str(dest)]
+            if case == "offline" or case == "missing":
+                args += ["--from", d]
+                if case == "offline":
+                    (home / asset).write_bytes(fixture)
+            if case == "upgrade" or case == "refuse" or case == "backup":
+                target.write_bytes(previous)
+                target.chmod(0o700)
+            if case == "backup":
+                backup.write_bytes(b"safe")
+            if case == "unknown":
+                target.write_bytes(b"mine")
+                target.chmod(0o700)
+            if case == "links" or case == "hard":
+                anchor = home / "keep"
+                anchor.write_bytes(previous)
+                anchor.chmod(0o700)
+                if case == "links":
+                    target.symlink_to(anchor)
+                else:
+                    os.link(anchor, target)
+            if case != "refuse":
+                args.append("--upgrade")
+            before = target.read_bytes() if target.exists() else None
+            env = dict(HOME=d, PATH=d + ":/bin:/usr/bin", CPU=cpu, OS=system, CASE=case,
+                       EXPECTED=f"{download}/volta-cluster-{version}/{asset}")
+            if case == "ignored":
+                env.update(GH_TOKEN="test-only", GITHUB_TOKEN="test-only")
+            script = re.sub(r"pin=[a-f0-9]{64}", "pin=" + sha256(fixture).hexdigest(), sh)
+            script = re.sub(r"[a-f0-9]{64}\) old=v0\.1\.0", sha256(previous).hexdigest()+") old=v0.1.0", script)
+            ok = case in ("direct", "offline", "ignored", "upgrade")
+            for _ in range(2 if ok else 1):
+                proc = subprocess.run(args, input=script, cwd=d, env=env, text=True,
+                                      capture_output=True, start_new_session=True, timeout=8)
+                self.assertEqual(proc.returncode == 0, ok, proc.stderr)
+                self.assertNotIn("test-only", proc.stderr + proc.stdout)
+                self.assertNotIn("AssertionError", proc.stderr)
+                self.assertEqual(target.read_bytes() if target.exists() else None, fixture if ok else before)
+                self.assertFalse(list(dest.glob(".volta-cluster.*")))
+                self.assertFalse((home / "invoked-gh").exists())
+                self.assertEqual((home / "requested").exists(), case not in ("offline", "missing", "cpu"))
+                if ok:
+                    self.assertEqual(0o700, target.stat().st_mode & 0o777)
+                if case == "upgrade":
+                    self.assertEqual(previous, backup.read_bytes())
+                if case == "backup":
+                    self.assertEqual(b"safe", backup.read_bytes())
 
     def test_install(self):
-        with tempfile.TemporaryDirectory() as d:
-            base = Path(d)
-            test = fixture(base)
-            dest = base / "test dir"
-            dest.mkdir()
-            installed = dest / "installed"
-            for case in ['offline', 'direct', 'redirect', 'lost', 'storage', '401', '403', '404',
-                         'unexpected', 'no-token', 'bad-token', 'cpu', 'install.sh', 'volta-cluster-linux-amd64']:
-                with self.subTest(case=case):
-                    installed.write_bytes(b'original')
-                    args = ["sh", "-s", "--", "--bin-dir", str(dest), "--upgrade"]
-                    env = dict(PATH=d + ":/bin:/usr/bin", HOME=d, CPU="x86_64", CASE=case)
-                    if case == 'offline':
-                        args += ['--from', d]
-                    elif case == 'cpu':
-                        env['CPU'] = 'unknown'
-                    elif case == 'bad-token':
-                        env['GITHUB_TOKEN'] = 'test-only-value\nline'
-                    elif case != 'no-token':
-                        env['GH_TOKEN' if case == 'direct' else 'GITHUB_TOKEN'] = 'test-only-value'
-                    proc = subprocess.run(args, input=test, cwd=d, capture_output=True, env=env,
-                                          text=True, timeout=8, start_new_session=True)
-                    success = case in ('offline', 'direct', 'redirect')
-                    self.assertNotIn('test-only-value', proc.stderr + proc.stdout)
-                    self.assertNotIn('signed-link', proc.stderr + proc.stdout)
-                    self.assertNotIn("AssertionError", proc.stderr)
-                    self.assertEqual(proc.returncode == 0, success, proc.stderr)
-                    self.assertEqual(installed.read_bytes(), binary if success else b'original')
-                    self.assertFalse((base / "invoked-gh").exists())
+        for case in ("direct", "offline", "missing", "lost", "302", "401", "403", "404", "503",
+                     "ignored", "bad", "upgrade", "refuse", "unknown", "backup", "links", "hard"):
+            with self.subTest(case=case):
+                self.probe(case)
+
+    def test_platforms(self):
+        self.probe("direct", "arm64", "Darwin", "darwin-arm64")
+        self.probe("direct", "x86_64", "Darwin", "darwin-amd64")
+        self.probe("direct", "aarch64", "Linux", "linux-arm64")
+        self.probe("cpu", "unknown")
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()

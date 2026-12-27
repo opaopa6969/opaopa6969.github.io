@@ -1,4 +1,4 @@
-# Volta Cluster. Windows PowerShell 5.1 or PowerShell 7.
+# Volta Cluster for Windows PowerShell 5.1 or PowerShell 7.
 [CmdletBinding()]
 param(
     [ValidateNotNullOrEmpty()][string]$From,
@@ -8,104 +8,143 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $tag = 'v0.4.0'
-if ($env:OS -ne 'Windows_NT') { throw 'Use install.sh on Unix' }
+if ($env:OS -ne 'Windows_NT') { throw 'Use install.sh on Unix.' }
+if ($Setup -and ([Console]::IsInputRedirected -or [Console]::IsOutputRedirected)) {
+    throw '-Setup requires an interactive console.'
+}
 switch ([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString()) {
     'X64' {
         $asset = 'volta-cluster-windows-amd64.exe'
-        $assetId = 950653249
         $pin = 'a0a71d98d9ee60d7a1b3d707043d61e7f5308b018f98549c5e75cd7d9306479d'
+        $versions = @{
+            '7f05774a6542153f281dd71338e38f1294889495b5836328ee87eccff9634f04' = 'v0.1.0'
+            '3aa71a24b849d5a219b3c196ba4f156d4549466a20f91a939444623e4091614f' = 'v0.2.0'
+            '441694a4998fd383d87edb1359f4175c8f77ee3f47ceeb26717f4c5ab52a9a6e' = 'v0.3.0'
+        }
     }
     'Arm64' {
         $asset = 'volta-cluster-windows-arm64.exe'
-        $assetId = 950653441
         $pin = 'a8c6b7abddcf924a23d64f13ab126dd8e7602e242156a123fa9015b4088d86d4'
+        $versions = @{
+            '86afc5ef399939d45a4ad164905542dbdc78e662c6ea4b13289c270fa02d8fe6' = 'v0.1.0'
+            'a2ee52c6eb714485c0e5f7b7d5c6d751f8bb874337878375bd6e901bf55e60a1' = 'v0.2.0'
+            'c38daa793cab87f23b7af6157379d5866cb59a27efb31a11318f87f8015ca15c' = 'v0.3.0'
+        }
     }
-    default { throw 'Unsupported Windows CPU' }
+    default { throw 'Unsupported Windows CPU.' }
 }
 
-function Receive-VoltaAsset([long]$Id, [string]$Name, [string]$Hash) {
-    $path = Join-Path $stage $Name
-    if ($From) {
-        Copy-Item -LiteralPath (Join-Path $From $Name) -Destination $path
-    } else {
-        $uri = [Uri]"https://api.github.com/repos/opaopa6969/volta-cluster/releases/assets/$Id"
-        foreach ($attempt in 0,1) {
-            $request = [Net.HttpWebRequest]::Create($uri)
-            $request.UserAgent = "volta-cluster-install/$tag"
-            $request.AllowAutoRedirect = $false
-            $request.Accept = 'application/octet-stream'
-            if ($attempt -eq 0) {
-                $request.Headers['Authorization'] = "Bearer $access"
+function Receive-VoltaBinary {
+    $uri = [Uri]"https://github.com/opaopa6969/opaopa6969.github.io/releases/download/volta-cluster-$tag/$asset"
+    # HTTPS only, no credentials and no fallback to an authenticated API.
+    for ($hop = 0; $hop -le 3; $hop++) {
+        $request = [Net.HttpWebRequest]::Create($uri)
+        $request.AllowAutoRedirect = $false
+        $request.UseDefaultCredentials = $false
+        $request.UserAgent = "volta-cluster-install/$tag"
+        $request.Timeout = 30000
+        $request.ReadWriteTimeout = 60000
+        $response = $null
+        try {
+            try { $response = $request.GetResponse() }
+            catch {
+                $problem = $_.Exception
+                while ($problem.InnerException) { $problem = $problem.InnerException }
+                if ($problem -is [Net.WebException] -and $problem.Response) {
+                    $status = [int]$problem.Response.StatusCode
+                    $problem.Response.Dispose()
+                    throw "HTTP $status for $asset ($tag)."
+                }
+                throw "Download failed. Check HTTPS access to GitHub or use -From DIR."
             }
-            $response = $null
+            if ([int]$response.StatusCode -in @(301,302,303,307,308)) {
+                $uri = [Uri]$response.Headers['Location']
+                if (!$uri.IsAbsoluteUri -or $uri.Scheme -ne 'https' -or !$uri.IsDefaultPort -or $uri.UserInfo -or
+                    $uri.Host -notin @('release-assets.githubusercontent.com','objects.githubusercontent.com','github-releases.githubusercontent.com')) {
+                    throw 'Unexpected storage host.'
+                }
+                continue
+            }
+            if ([int]$response.StatusCode -ne 200) { throw 'Unexpected download response.' }
+            if ($response.ContentLength -gt 64MB) { throw 'Download too large.' }
+            $stream = $response.GetResponseStream()
+            $destFile = [IO.File]::Open($file, 'CreateNew', 'Write', 'None')
             try {
-                try { $response = $request.GetResponse() }
-                catch {
-                    $problem = $_.Exception
-                    while ($problem.InnerException) { $problem = $problem.InnerException }
-                    if ($problem -is [Net.WebException] -and $problem.Response) {
-                        $status = [int]$problem.Response.StatusCode
-                        $problem.Response.Dispose()
-                        throw "HTTP $status for $tag ($Name). Check GitHub access, Contents: read and the release."
-                    }
-                    throw "HTTPS download failed for $tag ($Name)."
+                $buffer = New-Object byte[] 65536
+                while (($n = $stream.Read($buffer, 0, $buffer.Length)) -gt 0) {
+                    if ($destFile.Length + $n -gt 64MB) { throw 'Download too large.' }
+                    $destFile.Write($buffer, 0, $n)
                 }
-                if ($attempt -eq 0 -and [int]$response.StatusCode -eq 302) {
-                    $uri = [uri]$response.Headers['Location']
-                    if (!$uri.IsAbsoluteUri -or $uri.Scheme -ne 'https' -or !$uri.IsDefaultPort -or $uri.UserInfo -or
-                        $uri.Host -notin @('release-assets.githubusercontent.com', 'objects.githubusercontent.com', 'github-releases.githubusercontent.com')) {
-                        throw 'Unexpected storage host.'
-                    }
-                    continue
-                }
-                if ([int]$response.StatusCode -ne 200) { throw "Unexpected response for $Name." }
-                $file = [IO.File]::Open($path, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None)
-                try { $response.GetResponseStream().CopyTo($file) } finally { $file.Dispose() }
-                break
-            } finally {
-                if ($null -ne $response) { $response.Dispose() }
-            }
+            } finally { $destFile.Dispose() }
+            return
+        } finally {
+            if ($null -ne $response) { $response.Dispose() }
         }
     }
-    if ((Get-FileHash -Algorithm SHA256 -LiteralPath $path).Hash -ne $Hash) {
-        throw "SHA256 mismatch for $Name"
-    }
+    throw 'Too many redirects.'
 }
 
-$stage = Join-Path ([IO.Path]::GetTempPath()) ('volta-install-' + [guid]::NewGuid())
-$null = New-Item -ItemType Directory -Path $stage
-$access = $null
-$priorTLS = [Net.ServicePointManager]::SecurityProtocol
-try {
-    if (!$From) {
-        [Net.ServicePointManager]::SecurityProtocol = $priorTLS -bor [Net.SecurityProtocolType]::Tls12
-        $access = $env:GH_TOKEN
-        if (!$access) { $access = $env:GITHUB_TOKEN }
-        if (!$access) {
-            $secret = Read-Host 'GitHub token (opaopa6969/volta-cluster, Contents: read)' -AsSecureString
-            try { $access = [Net.NetworkCredential]::new('', $secret).Password }
-            finally { $secret.Dispose() }
-        }
-        if ($access -notmatch '\A[A-Za-z0-9_-]+\z') { throw 'Invalid token format' }
+function Test-VoltaFile([string]$Path) {
+    $item = Get-Item -LiteralPath $Path -Force
+    if ($item.PSIsContainer -or $item.LinkType -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        throw "Unsafe file: $Path"
     }
+    return (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash
+}
+
+$dest = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($BinDir)
+if ((Test-Path -LiteralPath $dest) -and
+    ((Get-Item -LiteralPath $dest -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+    throw 'Refusing a linked install directory.'
+}
+$target = Join-Path $dest 'volta-cluster.exe'
+$stage = Join-Path $dest ('.volta-cluster.' + [guid]::NewGuid())
+$file = Join-Path $stage $asset
+$previousTLS = [Net.ServicePointManager]::SecurityProtocol
+[void][IO.Directory]::CreateDirectory($stage)
+try {
     Write-Host "Volta Cluster $tag ($asset)"
-    Receive-VoltaAsset 950653153 'install.ps1' '15a92e34ec9899a5286824fc5c401c56044fc471e5d3c2dfeb6fab477ef9cdd2'
-    Receive-VoltaAsset $assetId $asset $pin
-    $access = $null
-    Set-Content -LiteralPath (Join-Path $stage 'SHA256SUMS') -Value "$pin  $asset" -Encoding Ascii
-    $previousGH = $env:GH_TOKEN
-    $previousGitHub = $env:GITHUB_TOKEN
-    try {
-        $env:GH_TOKEN = $null
-        $env:GITHUB_TOKEN = $null
-        & (Join-Path $stage 'install.ps1') -From $stage -BinDir $BinDir -Sha256 $pin -Upgrade:$Upgrade -Setup:$Setup
-    } finally {
-        $env:GH_TOKEN = $previousGH
-        $env:GITHUB_TOKEN = $previousGitHub
-        $previousGH = $previousGitHub = $null
+    if ($From) {
+        $source = Join-Path $From $asset
+        if ((Test-VoltaFile $source) -ne $pin) { throw "SHA256 mismatch: $asset" }
+        Copy-Item -LiteralPath $source -Destination $file
+    } else {
+        [Net.ServicePointManager]::SecurityProtocol = $previousTLS -bor [Net.SecurityProtocolType]::Tls12
+        Receive-VoltaBinary
+    }
+    if ((Test-VoltaFile $file) -ne $pin) { throw "SHA256 mismatch: $asset" }
+    if (!(Test-Path -LiteralPath $target)) {
+        [IO.File]::Move($file, $target)
+    } else {
+        $current = Test-VoltaFile $target
+        if ($current -ne $pin) {
+            if (!$Upgrade) { throw 'Another version is installed. Stop Volta Cluster, then use -Upgrade.' }
+            $old = $versions[$current]
+            if (!$old) { throw 'Unrecognized previous release for this platform.' }
+            $backup = Join-Path $dest "volta-cluster.$old.exe"
+            if (Test-Path -LiteralPath $backup) { throw "Backup already exists: $backup" }
+            [IO.File]::Move($target, $backup)
+            try {
+                if ((Test-VoltaFile $backup) -ne $current) { throw 'Install target changed.' }
+                [IO.File]::Move($file, $target)
+            } catch {
+                [IO.File]::Move($backup, $target)
+                throw
+            }
+            Write-Host "Previous version: $backup"
+        }
     }
 } finally {
-    $access = $null
-    [Net.ServicePointManager]::SecurityProtocol = $priorTLS
+    [Net.ServicePointManager]::SecurityProtocol = $previousTLS
     Remove-Item -LiteralPath $stage -Recurse -Force
+}
+$quoted = $target.Replace("'", "''")
+Write-Host "Installed at $target"
+Write-Host "Check version: & '$quoted' version"
+if ($Setup) {
+    Write-Host "Restart default environment after setup: & '$quoted' serve"
+    & $target setup
+    if ($LASTEXITCODE -ne 0) { throw "setup exited with $LASTEXITCODE" }
+} else {
+    Write-Host "Next: & '$quoted' ui"
 }

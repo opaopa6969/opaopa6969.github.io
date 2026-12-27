@@ -1,124 +1,135 @@
 #!/bin/sh
-# Volta Cluster. The last line is the only invocation, so a short read cannot install.
-set +x
+# Volta Cluster. Only the last line invokes the installer (safe for a short pipe).
 set -eu
+unset GH_TOKEN GITHUB_TOKEN
 
 fail() { printf 'Volta Cluster: %s\n' "$1" >&2; exit 1; }
 
-restore_tty() {
-    if [ -n "$saved_tty" ]; then
-        stty "$saved_tty" </dev/tty
-        saved_tty=''
-        printf '\n' >/dev/tty
+digest() {
+    if command -v sha256sum >/dev/null 2>&1; then
+        result=$(sha256sum < "$1") || return 1
+    else
+        result=$(shasum -a 256 < "$1") || return 1
     fi
+    printf '%s\n' "${result%% *}"
 }
 
 cleanup() {
-    restore_tty
-    rm -f "$stage/install.sh" "$stage/$asset" "$stage/SHA256SUMS"
+    rm -f "$stage/download" "$stage/previous"
     rmdir "$stage"
 }
 
-verify() {
-    if command -v sha256sum >/dev/null 2>&1; then
-        digest=$(sha256sum < "$1") || fail 'sha256sum failed'
-    else
-        digest=$(shasum -a 256 < "$1") || fail 'shasum failed'
-    fi
-    [ "${digest%% *}" = "$2" ] || fail "SHA256 mismatch for ${1##*/}"
+download() {
+    # No configuration files, credentials or redirects to plain HTTP.
+    base=https://github.com/opaopa6969/opaopa6969.github.io/releases/download
+    status=$(curl -q -s --proto '=https' --proto-redir '=https' -L --max-redirs 3 \
+        --connect-timeout 20 --max-time 240 --max-filesize 67108864 \
+        -w '%{http_code}' -o "$stage/download" "$base/volta-cluster-$tag/$asset" </dev/null) ||
+        fail "Download failed. Check HTTPS access to GitHub or use --from DIR."
+    [ "$status" = 200 ] || fail "HTTP $status for $asset ($tag)."
 }
 
-fetch() {
-    if [ -n "$source_dir" ]; then
-        [ -f "$source_dir/$2" ] || fail "Missing $2"
-        cp "$source_dir/$2" "$stage/$2"
-    else
-        # Pass the header over a pipe. Never send it to the storage host.
-        api=https://api.github.com/repos/opaopa6969/volta-cluster/releases/assets
-        response=$(printf 'Authorization: Bearer %s\n' "$access" |
-            curl -q --silent --proto '=https' --connect-timeout 20 --max-time 240 \
-                -H @- -H 'Accept: application/octet-stream' -o "$stage/$2" \
-                -w '%{http_code} %{redirect_url}' "$api/$1") ||
-            fail "GitHub API connection failed. Check HTTPS access for $tag."
-        case "$response" in
-            '200 '*) ;;
-            '302 https://release-assets.githubusercontent.com/'*|\
-            '302 https://objects.githubusercontent.com/'*|\
-            '302 https://github-releases.githubusercontent.com/'*)
-                url=${response#302 }
-                case "$url" in *[!a-zA-Z0-9_.~:/?@%\&=,+-]*) fail 'Invalid download URL' ;; esac
-                status=$(printf 'url = "%s"\n' "$url" |
-                    curl -q --config - --silent --proto '=https' --connect-timeout 20 \
-                        --max-time 240 -o "$stage/$2" -w '%{http_code}') ||
-                    fail "Download failed for $2"
-                [ "$status" = 200 ] || fail "Storage returned HTTP $status for $2" ;;
-            '401 '*) fail 'GitHub refused the token. Check its validity and expiry.' ;;
-            '403 '*) fail 'GitHub denied access. Check Contents: read, SSO and the API rate limit.' ;;
-            '404 '*) fail "Check read access to opaopa6969/volta-cluster and the $tag release ($2)." ;;
-            *) fail "Unexpected GitHub response for $tag ($2)." ;;
-        esac
-    fi
-    verify "$stage/$2" "$3"
+check_target() {
+    [ -f "$target" ] && [ ! -L "$target" ] && [ -x "$target" ] || fail "Unsafe install target: $target"
+    count=$(stat -c %h "$target" 2>/dev/null || stat -f %l "$target") || fail 'Cannot check link count'
+    [ "$count" = 1 ] || fail 'Refusing a hard-linked executable.'
+}
+
+replace_previous() {
+    [ "$upgrade" = yes ] || fail "Another version is installed. Stop Volta Cluster, then use --upgrade."
+    case "$asset:$current" in
+        volta-cluster-darwin-amd64:2275a29c0076ec51d963953d3a28b3632cd26d83a7dab38fff4a5bbe3f861bb6) old=v0.1.0 ;;
+        volta-cluster-darwin-amd64:1fe2f96222ed0dbefcd39dbb7f50fe5ba2c9be8645779f56656649fdfcbde87b) old=v0.2.0 ;;
+        volta-cluster-darwin-amd64:0a4a8c7935c3fc60c135f4aafcd61bc77273d8da55e3f379282a73f8cc6bc58a) old=v0.3.0 ;;
+        volta-cluster-darwin-arm64:b6ab5945512038bda3e566272f7002691215564c3b12eef512b6cc9d80aeb0f1) old=v0.1.0 ;;
+        volta-cluster-darwin-arm64:b1b062b6d27e4fd96f1d229caa1cfd84768e4072cb4f61318b4aa4197521315b) old=v0.2.0 ;;
+        volta-cluster-darwin-arm64:f4bab7e509d8b3ed1a10b35d9532e0ea33b417d04242c6203f17b02ce5091701) old=v0.3.0 ;;
+        volta-cluster-linux-amd64:c72736edd2a5ae3f31679e0b5faea1f2e3aaf12bebdfb7cbce68463be2ed1cd5) old=v0.1.0 ;;
+        volta-cluster-linux-amd64:746f9c1cfcdcf5205e3f14ba4168e9ca397bc84d8b61d38e22fb8da4c81b67ec) old=v0.2.0 ;;
+        volta-cluster-linux-amd64:39e94014c3a9595647435ed6d802f0a92d1a06ecaa1a1a3d0ec1be169ae8603d) old=v0.3.0 ;;
+        volta-cluster-linux-arm64:10d2fc9c6d4a5523656d89877e4db2828ab1fb528b3838af537032121a1dbe08) old=v0.1.0 ;;
+        volta-cluster-linux-arm64:1d283cc77400cc773f02f0ba3267b1f71f31ada3fa5893faed56eeb39578f287) old=v0.2.0 ;;
+        volta-cluster-linux-arm64:5d57980c2429f48ad54434d1848879afde451a978d0d96bab6375f281a222227) old=v0.3.0 ;;
+        *) fail 'Existing file is not a recognized previous release for this platform.' ;;
+    esac
+    backup=$target.$old
+    [ ! -e "$backup" ] && [ ! -L "$backup" ] || fail "Backup already exists: $backup"
+    # Publish an independent copy without replacing anything, then rename in place.
+    cp "$target" "$stage/previous"
+    chmod 700 "$stage/previous"
+    [ "$(digest "$stage/previous")" = "$current" ] || fail 'Previous version changed.'
+    ln "$stage/previous" "$backup" || fail 'Could not save previous version.'
+    check_target
+    [ "$(digest "$target")" = "$current" ] || fail 'Install target changed.'
+    mv -f "$stage/download" "$target"
+    printf 'Previous version: %s\n' "$backup"
 }
 
 install_volta() {
     tag=v0.4.0
-    saved_tty='' source_dir='' upgrade='' setup=''
+    from='' upgrade=no setup=no
     dest="$HOME/.local/bin"
-    unset access
-    unset response url
-    access=${GH_TOKEN:-${GITHUB_TOKEN:-}}
-    unset GH_TOKEN GITHUB_TOKEN
     while [ "$#" -gt 0 ]; do
         case "$1" in
             --from|--bin-dir)
                 [ "$#" -ge 2 ] && [ -n "$2" ] || fail "Missing value for $1"
-                case "$1" in --from) source_dir=$2 ;; --bin-dir) dest=$2 ;; esac
+                case "$1" in --from) from=$2 ;; --bin-dir) dest=$2 ;; esac
                 shift 2 ;;
-            --upgrade) upgrade=--upgrade; shift ;;
-            --setup) setup=--setup; shift ;;
+            --upgrade) upgrade=yes; shift ;;
+            --setup) setup=yes; shift ;;
             --help) printf '%s\n' "Volta Cluster $tag" \
-                'sh install.sh [--from DIR] [--bin-dir DIR] [--upgrade] [--setup]' \
-                'Read-only GitHub token via terminal, GH_TOKEN or GITHUB_TOKEN.'; return ;;
+                'sh install.sh [--from DIR] [--bin-dir DIR] [--upgrade] [--setup]'; return ;;
             *) fail 'Unknown option. Use --help.' ;;
         esac
     done
-    case "$(uname -s)" in Linux) os=linux ;; Darwin) os=darwin ;; *) fail 'Use install.ps1 on Windows' ;; esac
-    case "$(uname -m)" in x86_64|amd64) arch=amd64 ;; arm64|aarch64) arch=arm64 ;; *) fail 'Unsupported CPU' ;; esac
+    case "$(uname -s)" in Linux) os=linux ;; Darwin) os=darwin ;; *) fail 'Use install.ps1 on Windows.' ;; esac
+    case "$(uname -m)" in x86_64|amd64) arch=amd64 ;; arm64|aarch64) arch=arm64 ;; *) fail 'Unsupported CPU.' ;; esac
     asset=volta-cluster-$os-$arch
-    case "$os-$arch" in
-        linux-amd64)  id=950653246; pin=8db8cbfa19a6220e81381bb046d6df4e3ed20553ddccc3a53c391ea7eed151ea ;;
-        linux-arm64)  id=950653247; pin=d6a89044b5c6c9df3732c4416e2cabeb23c796361cecbc75a5b2191ed32b5ba6 ;;
-        darwin-amd64) id=950653154; pin=d4d77bcb678522280134ea3ef644ead4e096d17294e22cd94dd4891acd77164c ;;
-        darwin-arm64) id=950653157; pin=9cefdce7a12d1b6cb5f463b805560298cb6b924772c5ef1a86f274bbf307f051 ;;
+    case "$asset" in
+        volta-cluster-darwin-amd64) pin=d4d77bcb678522280134ea3ef644ead4e096d17294e22cd94dd4891acd77164c ;;
+        volta-cluster-darwin-arm64) pin=9cefdce7a12d1b6cb5f463b805560298cb6b924772c5ef1a86f274bbf307f051 ;;
+        volta-cluster-linux-amd64) pin=8db8cbfa19a6220e81381bb046d6df4e3ed20553ddccc3a53c391ea7eed151ea ;;
+        volta-cluster-linux-arm64) pin=d6a89044b5c6c9df3732c4416e2cabeb23c796361cecbc75a5b2191ed32b5ba6 ;;
+        *) fail 'Unsupported platform.' ;;
     esac
+    if [ "$setup" = yes ]; then
+        ( : </dev/tty >/dev/tty ) 2>/dev/null || fail '--setup requires a terminal.'
+    fi
+    case "$from" in ''|/*) ;; *) from=$PWD/$from ;; esac
+    case "$dest" in /*) ;; *) dest=$PWD/$dest ;; esac
+    while [ "$dest" != / ] && [ "${dest%/}" != "$dest" ]; do dest=${dest%/}; done
+    [ ! -L "$dest" ] || fail 'Refusing a linked install directory.'
+    target=$dest/volta-cluster
     umask 077
-    case "$source_dir" in
-        '') command -v curl >/dev/null 2>&1 || fail 'Install curl or use --from DIR.' ;;
-        /*) ;;
-        *) source_dir=$PWD/$source_dir ;;
-    esac
-    stage=$(mktemp -d /tmp/volta-install.XXXXXXXX)
+    mkdir -p "$dest"
+    stage=$(mktemp -d "$dest/.volta-cluster.XXXXXXXX")
     trap cleanup EXIT
     trap 'exit 1' HUP INT TERM
-    if [ -z "$source_dir" ]; then
-        if [ -z "$access" ]; then
-            saved_tty=$(stty -g 2>/dev/null </dev/tty) ||
-                fail 'Private download. Provide GH_TOKEN, GITHUB_TOKEN or --from DIR.'
-            stty -echo </dev/tty
-            printf 'GitHub token (opaopa6969/volta-cluster, Contents: read, hidden): ' >/dev/tty
-            IFS= read -r access </dev/tty || fail 'Cannot read token.'
-            restore_tty
-        fi
-        case "$access" in ''|*[!A-Za-z0-9_-]*) fail 'Invalid token format' ;; esac
-    fi
     printf 'Volta Cluster %s (%s/%s)\n' "$tag" "$os" "$arch"
-    fetch 950653156 install.sh e8e11018b9d172afd4b54901914b1c62903fbaa4764b7d527384ef9f7184ea98
-    fetch "$id" "$asset" "$pin"
-    unset access response url
-    printf '%s  %s\n' "$pin" "$asset" > "$stage/SHA256SUMS"
-    # Only the two fixed option names above may expand to zero arguments.
-    sh "$stage/install.sh" --from "$stage" --bin-dir "$dest" --sha256 "$pin" $upgrade $setup
+    if [ -n "$from" ]; then
+        [ -f "$from/$asset" ] && [ ! -L "$from/$asset" ] || fail "Missing or unsafe file: $asset"
+        cp "$from/$asset" "$stage/download"
+    else
+        download
+    fi
+    [ "$(digest "$stage/download")" = "$pin" ] || fail "SHA256 mismatch: $asset"
+    chmod 700 "$stage/download"
+    if [ -e "$target" ] || [ -L "$target" ]; then
+        check_target
+        current=$(digest "$target") || fail 'Cannot read the installed version.'
+        if [ "$current" != "$pin" ]; then replace_previous; fi
+    else
+        ln "$stage/download" "$target" || fail 'Cannot install without overwriting.'
+    fi
+    cleanup
+    trap - EXIT HUP INT TERM
+    quoted=$(printf %s "$target" | sed "s/'/'\\\\''/g")
+    printf "Installed at %s\nCheck version: '%s' version\n" "$target" "$quoted"
+    if [ "$setup" = yes ]; then
+        printf "Restart default environment after setup: '%s' serve\n" "$quoted"
+        exec "$target" setup </dev/tty >/dev/tty 2>&1
+    fi
+    printf "Next: '%s' ui\n" "$quoted"
 }
 
 install_volta "$@"
