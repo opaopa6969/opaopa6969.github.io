@@ -52,8 +52,8 @@ volta-cluster apps run volta-console
 ### WSL Ubuntu で Platform と Index を試す
 
 ```sh
-volta-cluster install volta-platform
-volta-cluster apps run volta-platform --help
+volta-cluster install --edition current volta-platform
+volta-cluster apps run --edition current volta-platform --help
 ```
 
 Index、MCP と17製品は実験段階の AOT 形式です。Linux x64 で [Bun 1.5.0](https://github.com/oven-sh/bun/releases/tag/bun-v1.5.0) の `bun-linux-x64.zip` が必要です。`bun-runtime` を選ぶと公式から取得し、他の場所の Bun や PATH を変更しません。
@@ -88,6 +88,37 @@ v0.4.0 では古い GitHub CLI が必要なオプションを使えない場合�
   py=$(python3 -c 'import sys; print("%d.%d" % sys.version_info[:2])')
   python3 -B "python$py/cli/volta.pyc" --help
 )
+```
+
+## 製品の構成を渡す
+
+元の端末のホームにある「新しい端末へ」から、導入済みの製品、サービス台帳の登録、稼働中の名前を別々に確認できます。台帳を使う場合は `volta-cluster ui --registry ./services.json` で指定します。「JSON を保存」で作るファイルには製品 ID だけが入ります。
+
+CLI なら、元の端末で必要な製品を選んで構成ファイルを作ります。
+
+```sh
+volta-cluster machine export --out profile.json volta-console volta-platform volta-index kamishibai
+```
+
+新しい端末に Cluster を導入し、`profile.json` を受け取ってから、次の例を順に実行します。1行目で、この端末用の版、配布元、必要な作業、対象外の製品を確認します。2行目で対応する公開版を導入します。Linux x64 で Index を選んだときは Bun も一緒に取得します。
+
+```sh
+volta-cluster machine plan --file profile.json --edition current --public-only --with-runtime
+volta-cluster machine install --file profile.json --edition current --public-only --with-runtime
+```
+
+同じ OS・CPU でオフラインにする場合は、元の端末で Volta の公開 ZIP をまとめて用意できます。次の例では、未使用のファイル名とフォルダー名を指定します。
+
+```sh
+volta-cluster machine export --out pair.json volta-console kamishibai
+volta-cluster machine pack --file pair.json --out ./kit
+```
+
+`kit` フォルダーを新しい端末へ渡し、次の手順で導入します。既存のインストール先からは何もコピーしません。限定配布物や公式配布の Bun と cloudflared は `pack` に含められません。
+
+```sh
+volta-cluster machine plan --file ./kit/volta-machine.json --from ./kit
+volta-cluster machine install --file ./kit/volta-machine.json --from ./kit
 ```
 
 ## 起動や移行の前に
