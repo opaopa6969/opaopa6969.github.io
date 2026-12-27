@@ -1,6 +1,7 @@
 """Public one-liner tests, using only local fixtures."""
 from hashlib import sha256
 from pathlib import Path
+import json
 import os
 import re
 import subprocess
@@ -65,9 +66,49 @@ class TestInstaller(unittest.TestCase):
         self.assertEqual(len(re.findall(r"pin=[a-f0-9]{64}", sh)), 4)
         self.assertEqual(len(re.findall(r"\$pin = '[a-f0-9]{64}'", ps)), 2)
 
+    def test_signed_update(self):
+        data = (root / "stable.json").read_bytes()
+        self.assertLessEqual(len(data), 256 * 1024)
+        manifest = json.loads(data)
+        def encode(value):
+            return json.dumps(value, separators=(",", ":")).encode()
+        self.assertEqual(encode(manifest) + b"\n", data)
+        self.assertEqual(manifest["schema"], "volta-cluster/stable/v1")
+        signature = bytes.fromhex(manifest.pop("signature"))
+        self.assertEqual(64, len(signature))
+        # Independently verify the exact payload, using the public key
+        # pinned in the application. OpenSSL is needed only on the CI host.
+        public = bytes.fromhex("12afda0de4257bfd524ee3f3646bb3c0d206fba26cf53956024853d08bbc5327")
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            (d / "key.der").write_bytes(bytes.fromhex("302a300506032b6570032100") + public)
+            (d / "message").write_bytes(encode(manifest))
+            (d / "signature").write_bytes(signature)
+            subprocess.run(["openssl", "pkeyutl", "-verify", "-rawin", "-pubin",
+                            "-keyform", "DER", "-inkey", "key.der", "-in", "message",
+                            "-sigfile", "signature"], check=True, cwd=d, stdout=subprocess.DEVNULL)
+
+        pins = dict(re.findall(r"(volta-cluster-[a-z0-9-]+)\) pin=([a-f0-9]{64})", sh))
+        pins.update(re.findall(r"\$asset = '([^']+)'\s+\$pin = '([a-f0-9]{64})'", ps))
+        self.assertEqual(len(pins), 6)
+        releases = manifest["releases"]
+        self.assertEqual(releases[-1]["version"], version)
+        self.assertEqual(releases[0]["version"], "v0.6.0")
+        for release in releases:
+            self.assertEqual(set(release["binaries"]), set(pins))
+            for file, item in release["binaries"].items():
+                self.assertTrue(0 < item["size"] <= 128 * 1024 * 1024)
+                if release["version"] == version:
+                    self.assertEqual(item["sha256"], pins[file])
+                else:
+                    self.assertIn(release["version"], history)
+                    self.assertIn(item["sha256"], sh + ps)
+        for word in ["stable.json", "本体更新", "全選択"]:
+            self.assertIn(word, guide)
+
     def test_known_versions(self):
         # Every supported release needs a separate backup pin on each OS/CPU.
-        self.assertTrue({"v0.1.0", "v0.2.0", "v0.3.0", "v0.4.0"}.issubset(history))
+        self.assertTrue({"v0.1.0", "v0.2.0", "v0.3.0", "v0.4.0", "v0.5.0"}.issubset(history))
         self.assertNotIn(version, history)
         for old in history:
             self.assertIn(old, guide)
