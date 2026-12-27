@@ -44,24 +44,28 @@ replace_previous() {
         volta-cluster-darwin-amd64:d4d77bcb678522280134ea3ef644ead4e096d17294e22cd94dd4891acd77164c) old=v0.4.0 ;;
         volta-cluster-darwin-amd64:cb1ddb18e2ed213b07e2c03eb49a72d501ae631fe2d0d508de6bd52f108c279f) old=v0.5.0 ;;
         volta-cluster-darwin-amd64:b0b26dd70123d7ec2acf58a5f875d1f246b926ab16b0450d6f7fbed1ae780fd6) old=v0.6.0 ;;
+        volta-cluster-darwin-amd64:a4514bfb68a8e6473d2bf94b8bc52571e64db82971c5fa1ca0a2767655d6a28c) old=v0.7.0 ;;
         volta-cluster-darwin-arm64:b6ab5945512038bda3e566272f7002691215564c3b12eef512b6cc9d80aeb0f1) old=v0.1.0 ;;
         volta-cluster-darwin-arm64:b1b062b6d27e4fd96f1d229caa1cfd84768e4072cb4f61318b4aa4197521315b) old=v0.2.0 ;;
         volta-cluster-darwin-arm64:f4bab7e509d8b3ed1a10b35d9532e0ea33b417d04242c6203f17b02ce5091701) old=v0.3.0 ;;
         volta-cluster-darwin-arm64:9cefdce7a12d1b6cb5f463b805560298cb6b924772c5ef1a86f274bbf307f051) old=v0.4.0 ;;
         volta-cluster-darwin-arm64:a5a0b31d31c00860d180360590ba4fca3a98dcaf4101e0d0907508e95a0a570a) old=v0.5.0 ;;
         volta-cluster-darwin-arm64:5bdab8b544c4117e4f26836e2c683fd3dc37c2990a3c4c985d91eec960b19aaf) old=v0.6.0 ;;
+        volta-cluster-darwin-arm64:86ca1ffca270c381bf08863888d4724dab67e7e3245ff5bd60e2a1662953ecc0) old=v0.7.0 ;;
         volta-cluster-linux-amd64:c72736edd2a5ae3f31679e0b5faea1f2e3aaf12bebdfb7cbce68463be2ed1cd5) old=v0.1.0 ;;
         volta-cluster-linux-amd64:746f9c1cfcdcf5205e3f14ba4168e9ca397bc84d8b61d38e22fb8da4c81b67ec) old=v0.2.0 ;;
         volta-cluster-linux-amd64:39e94014c3a9595647435ed6d802f0a92d1a06ecaa1a1a3d0ec1be169ae8603d) old=v0.3.0 ;;
         volta-cluster-linux-amd64:8db8cbfa19a6220e81381bb046d6df4e3ed20553ddccc3a53c391ea7eed151ea) old=v0.4.0 ;;
         volta-cluster-linux-amd64:3aec6cb219fcfac9857cd7823641da506a5691d50fbb0b55010a532b1d4aad3c) old=v0.5.0 ;;
         volta-cluster-linux-amd64:e2c616fd9eec50bc51d0e387878e712d9fe74a9045ed42060c7007f238e6e77b) old=v0.6.0 ;;
+        volta-cluster-linux-amd64:cfab66d0a530f67f37fc9664149047bbd62fc1b0a45a86445125f3776c817302) old=v0.7.0 ;;
         volta-cluster-linux-arm64:10d2fc9c6d4a5523656d89877e4db2828ab1fb528b3838af537032121a1dbe08) old=v0.1.0 ;;
         volta-cluster-linux-arm64:1d283cc77400cc773f02f0ba3267b1f71f31ada3fa5893faed56eeb39578f287) old=v0.2.0 ;;
         volta-cluster-linux-arm64:5d57980c2429f48ad54434d1848879afde451a978d0d96bab6375f281a222227) old=v0.3.0 ;;
         volta-cluster-linux-arm64:d6a89044b5c6c9df3732c4416e2cabeb23c796361cecbc75a5b2191ed32b5ba6) old=v0.4.0 ;;
         volta-cluster-linux-arm64:49546c974ed3b0489eaf5a3752edb597477599218625baf4f6105e3d72a453b6) old=v0.5.0 ;;
         volta-cluster-linux-arm64:e6ba9cbf81f6a8e253275c6c70c1e75a6ae58525679cce3a6a35aaa70a4beba8) old=v0.6.0 ;;
+        volta-cluster-linux-arm64:0b220e48a6c01088db0e2812677775eeb27f499472bdaf384b0366ea5543924c) old=v0.7.0 ;;
         *) fail 'Existing file is not a recognized previous release for this platform.' ;;
     esac
     backup=$target.$old
@@ -78,7 +82,7 @@ replace_previous() {
 }
 
 install_volta() {
-    tag=v0.7.0
+    tag=v0.8.0
     from='' upgrade=no setup=no
     dest="$HOME/.local/bin"
     while [ "$#" -gt 0 ]; do
@@ -98,10 +102,10 @@ install_volta() {
     case "$(uname -m)" in x86_64|amd64) arch=amd64 ;; arm64|aarch64) arch=arm64 ;; *) fail 'Unsupported CPU.' ;; esac
     asset=volta-cluster-$os-$arch
     case "$asset" in
-        volta-cluster-darwin-amd64) pin=a4514bfb68a8e6473d2bf94b8bc52571e64db82971c5fa1ca0a2767655d6a28c ;;
-        volta-cluster-darwin-arm64) pin=86ca1ffca270c381bf08863888d4724dab67e7e3245ff5bd60e2a1662953ecc0 ;;
-        volta-cluster-linux-amd64) pin=cfab66d0a530f67f37fc9664149047bbd62fc1b0a45a86445125f3776c817302 ;;
-        volta-cluster-linux-arm64) pin=0b220e48a6c01088db0e2812677775eeb27f499472bdaf384b0366ea5543924c ;;
+        volta-cluster-darwin-amd64) pin=1489680723857d00a926815c89994cb3be2f8ed1ce737a8f44018883d10ad2a1 ;;
+        volta-cluster-darwin-arm64) pin=89432580e8b37f28a65acb47ab4638eb6ba317a5fa5134d3f9b4056e53ecc9d5 ;;
+        volta-cluster-linux-amd64) pin=ad5b3e810808f8f7a6874783fce72b139c237af6385e6ef0980630f4dd8ac0c4 ;;
+        volta-cluster-linux-arm64) pin=da8b49c658126c72d136976eca2049d55e955cbcaf9d05198b60cba3be52f549 ;;
         *) fail 'Unsupported platform.' ;;
     esac
     if [ "$setup" = yes ]; then
