@@ -55,6 +55,8 @@ curl -qfsSL https://opaopa6969.github.io/volta-cluster/install.sh | sh -s -- --u
 
 ホームの「追加製品」から選んだものだけを導入できます。v0.4.0 の追加製品をオンラインで取得する場合は、各配布元を読み取れる GitHub CLI が必要です。
 
+[公開された追加製品の一覧と個別の使い方](apps/) から、OS に合う ZIP を選んで試すこともできます。
+
 クラスタに参加するときは、運用者の招待と承認が必要です。本体をダウンロードしても管理権限は付与されません。
 
 [同梱ソフトウェアと教材のクレジット](https://github.com/opaopa6969/opaopa6969.github.io/releases/download/volta-cluster-v0.4.0/NOTICES.txt)
