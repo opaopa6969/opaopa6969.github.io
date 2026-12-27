@@ -1,8 +1,14 @@
 """Exercise the public installer without network access or GitHub secrets."""
 from hashlib import sha256
 from pathlib import Path
+import os
+import pty
 import re
+import select
+import signal
 import subprocess
+import termios
+import time
 import tempfile
 import unittest
 
@@ -51,6 +57,21 @@ else:
 """
 
 
+def fixture(base):
+    (base / "volta-cluster-linux-amd64").write_bytes(binary)
+    (base / "install.sh").write_bytes(installer)
+    for name, content in {
+        "curl": mock,
+        "gh": "#!/bin/sh\ntouch invoked-gh\nexit 88\n",
+        "uname": "#!/bin/sh\ncase $1 in -s) echo Linux;; -m) echo \"$CPU\";; esac\n",
+    }.items():
+        (base / name).write_text(content)
+        (base / name).chmod(0o700)
+    test = re.sub(r'(fetch \d+ install.sh )[0-9a-f]{64}', r'\g<1>' + sha256(installer).hexdigest(), sh)
+    test = re.sub(r'(linux-amd64\)\s+id=\d+; pin=)[0-9a-f]{64}', r'\g<1>' + sha256(binary).hexdigest(), test)
+    return test
+
+
 class TestInstaller(unittest.TestCase):
     def test_release(self):
         self.assertEqual(re.search(r'tag=(v[\d.]+)', sh)[1], re.search(r"tag = '(v[\d.]+)'", ps)[1])
@@ -61,20 +82,55 @@ class TestInstaller(unittest.TestCase):
         self.assertIn("$request.AllowAutoRedirect = $false", ps)
         self.assertNotIn("gh release", sh + ps)
 
+    def test_tty_restored(self):
+        # A pipe carries the script, so input must come from the controlling tty.
+        # Only dummy values and a fake curl are used here.
+        with tempfile.TemporaryDirectory() as d:
+            script = Path(d)/"get.sh"
+            script.write_text(fixture(Path(d)))
+            for case in ("direct", "401", "cancel"):
+                payload = b"\x03" if case=="cancel" else b"test-only-value\n"
+                with self.subTest(case=case):
+                    pid, master = pty.fork()
+                    if pid == 0:
+                        os.chdir(d)
+                        stream = os.open(script, os.O_RDONLY)
+                        os.dup2(stream, 0)
+                        os.execve("/bin/sh", ["sh","-s","--","--upgrade"],
+                                  dict(HOME=d, PATH=d + ":/bin:/usr/bin", CPU="x86_64", CASE=case))
+                    output = b""
+                    sent = False
+                    finished = False
+                    try:
+                        deadline = time.monotonic() + 6
+                        while time.monotonic() < deadline:
+                            if select.select([master], [], [], .05)[0]:
+                                try:
+                                    output += os.read(master, 4096)
+                                except OSError:
+                                    pass
+                            if not sent and b"hidden): " in output:
+                                self.assertFalse(termios.tcgetattr(master)[3] & termios.ECHO)
+                                os.write(master, payload)
+                                sent = True
+                            child, status = os.waitpid(pid, os.WNOHANG)
+                            if child:
+                                finished = True
+                                self.assertEqual(os.waitstatus_to_exitcode(status) == 0, case == "direct")
+                                break
+                        self.assertTrue(finished and sent)
+                        self.assertTrue(termios.tcgetattr(master)[3] & termios.ECHO)
+                        self.assertNotIn(b"test-only-value", output)
+                    finally:
+                        if not finished:
+                            os.kill(pid, signal.SIGKILL)
+                            os.waitpid(pid, 0)
+                        os.close(master)
+
     def test_install(self):
         with tempfile.TemporaryDirectory() as d:
             base = Path(d)
-            (base / "volta-cluster-linux-amd64").write_bytes(binary)
-            (base / "install.sh").write_bytes(installer)
-            for name, content in {
-                "curl": mock,
-                "gh": "#!/bin/sh\ntouch invoked-gh\nexit 88\n",
-                "uname": "#!/bin/sh\ncase $1 in -s) echo Linux;; -m) echo \"$CPU\";; esac\n",
-            }.items():
-                (base / name).write_text(content)
-                (base / name).chmod(0o700)
-            test = re.sub(r'(fetch \d+ install.sh )[0-9a-f]{64}', r'\g<1>' + sha256(installer).hexdigest(), sh)
-            test = re.sub(r'(linux-amd64\)\s+id=\d+; pin=)[0-9a-f]{64}', r'\g<1>' + sha256(binary).hexdigest(), test)
+            test = fixture(base)
             dest = base / "test dir"
             dest.mkdir()
             installed = dest / "installed"
