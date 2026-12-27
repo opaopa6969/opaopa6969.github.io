@@ -3,7 +3,7 @@ title: Volta Cluster のインストール
 lang: ja
 ---
 
-# Volta Cluster v0.8.0
+# Volta Cluster v0.9.0
 
 **GitHub へのログイン、トークン、GitHub CLI は不要です。** 最初に入るのは Volta Cluster の実行ファイルだけです。管理者権限は使いません。常駐化、PATH の設定、クラスタへの参加や外部公開は行いません。
 
@@ -37,7 +37,7 @@ curl -qfsSL https://opaopa6969.github.io/volta-cluster/install.sh | sh
 
 v0.8.0 以降は新版の起動や初期確認に失敗すると、使用中のホームを残して本体も旧版に戻します。復元したことを確認し、原因を解消してから再試行してください。他の処理でファイルが変わった場合など、復元できないときは上書きせずお知らせします。切り替え完了後の障害や電源断は自動復元の対象外です。
 
-本体の隣に旧版を残します。例は `volta-cluster.v0.6.0`（Windows は `volta-cluster.v0.6.0.exe`）です。同名の退避先があると更新を中止します。導入した製品、設定、認証情報は変わりません。
+本体の隣に旧版を残します。例は `volta-cluster.v0.8.0`（Windows は `volta-cluster.v0.8.0.exe`）です。同名の退避先があると更新を中止します。導入した製品、設定、認証情報は変わりません。
 
 オフラインでは、下記の公開リリースから同じ版の `stable.json` と OS・CPU に合う実行ファイルを同じフォルダーに入れ、`volta-cluster ui --from DIR` の `DIR` にそのフォルダーを指定します。外部に接続せず手元の版と照合します。
 
@@ -55,7 +55,7 @@ curl -qfsSL https://opaopa6969.github.io/volta-cluster/install.sh | sh -s -- --u
 
 ## 手元にファイルを用意する
 
-[公開リリース v0.8.0](https://github.com/opaopa6969/opaopa6969.github.io/releases/tag/volta-cluster-v0.8.0) から下の表の2点を同じフォルダーに保存します。Intel / AMD の一般的な PC は x64、Apple Silicon は ARM64 を選びます。リリース下部にある Source code は公開サイト用で、導入には使いません。
+[公開リリース v0.9.0](https://github.com/opaopa6969/opaopa6969.github.io/releases/tag/volta-cluster-v0.9.0) から下の表の2点を同じフォルダーに保存します。Intel / AMD の一般的な PC は x64、Apple Silicon は ARM64 を選びます。リリース下部にある Source code は公開サイト用で、導入には使いません。
 
 | 環境 | インストーラー | x64 用 | ARM64 用 |
 | --- | --- | --- | --- |
@@ -65,17 +65,17 @@ curl -qfsSL https://opaopa6969.github.io/volta-cluster/install.sh | sh -s -- --u
 
 保存したフォルダーで `sh ./install.sh --from .` または `.\install.ps1 -From .` を実行します。通信は発生しません。取得元と内容を確認してから、お使いの端末で許可されたスクリプトを実行してください。
 
-[シェル版](https://github.com/opaopa6969/opaopa6969.github.io/blob/master/volta-cluster/install.sh) と [PowerShell 版](https://github.com/opaopa6969/opaopa6969.github.io/blob/master/volta-cluster/install.ps1) はどちらも、本体の SHA-256 をスクリプト内の固定値と照合します。[ファイル別の SHA-256](https://github.com/opaopa6969/opaopa6969.github.io/releases/download/volta-cluster-v0.8.0/SHA256SUMS) から手元でも確認できます。照合に失敗したら実行を中止し、同じ版を取り直してください。
+[シェル版](https://github.com/opaopa6969/opaopa6969.github.io/blob/master/volta-cluster/install.sh) と [PowerShell 版](https://github.com/opaopa6969/opaopa6969.github.io/blob/master/volta-cluster/install.ps1) はどちらも、本体の SHA-256 をスクリプト内の固定値と照合します。[ファイル別の SHA-256](https://github.com/opaopa6969/opaopa6969.github.io/releases/download/volta-cluster-v0.9.0/SHA256SUMS) から手元でも確認できます。照合に失敗したら実行を中止し、同じ版を取り直してください。
 
 ## 追加製品と認証
 
-**[Console、Platform、Index、Kamishibai など28製品の選び方と対応 OS](apps/)** を確認し、ホームの「追加製品」で「公開版」に絞り込めます。公開版には GitHub Token も `gh` も必要ありません。Bun と cloudflared は必要なときだけ各公式の配布元から取得します。限定版や運用版サーバーを準備する場合は、それぞれの配布元を読む権限が必要です。
+**[Console、Platform、Index、Kamishibai など28製品の選び方と対応 OS](apps/)** を確認し、「追加製品」で取得条件を選びます。**「公開」はログイン不要、「限定」は配布元の閲覧権限が必要**です。Bun と cloudflared は必要なときだけ各公式の配布元から取得します。管理用の Console と API を自分で構築するには、別に「運用向けソースの準備」を使います。
 
 「製品を選ぶ」で **「全選択」** を押すと、未導入でこの端末に対応する製品だけが選ばれます。絞り込み中は「表示中を全選択」「表示中を解除」が使えます。「すべて解除」は非表示の選択も消します。取得は導入内容を確認してから始まります。
 
 ### 導入した製品を起動する
 
-1. v0.8.0 のホームで「サービスを開く」または「サービス」を押します。最初は **「Web 画面」→ Console または Kamishibai →「起動」→「開く」** を試してください。まとめて起動したいときは「すべて選択」を使えます。
+1. v0.9.0 のホームで「サービスを開く」または「サービス」を押します。最初は **「Web 画面」→ Console または Kamishibai →「起動」→「開く」** を試してください。まとめて起動したいときは「すべて選択」を使えます。
 2. 「名前とポート」で端末名を `node-a` にすると、Console の既定の入口は `http://console.node-a.localhost:18480/` です。開けない場合は「IP で直接開く」を使います。Linux / WSL2 x64 で条件を満たせば「Gateway を起動」で複数の画面を同じポートにまとめられます。
 3. 「稼働を確認」で応答を確かめます。「登録を解除」した画面は IP で直接開けます。製品を終了するには「停止」を押します。
 
@@ -93,6 +93,14 @@ v0.4.0 で「配布物を取得できません」と表示された場合は、�
 
 導入で既存のサービスを起動・停止することはありません。配備の操作には別に設定と権限が必要です。
 
+## クラスタの状態を見て操作する
+
+- **稼働中のノードに振り分ける**　「サービス」→「クラスタ連携」で、Worker が提供する製品と Master が使う転送先を選びます。停止・失効した対象は転送から外れます。[必要な環境と設定手順](apps/#cluster-web) を確認してください。
+- **プールに掲載する**　「クラスタ」で対象の Master の「プール掲載」を押し、管理者から受け取った登録用ファイルと掲載先を確認します。検索には別の検索用ファイルが必要です。参加には招待と承認が必要です。
+- **外出先から操作する**　運用者が設定した専用の HTTPS 入口がある場合は、指定された本人がログインし、上部の操作先を確認します。「クラスタ」から常駐 Master の管理画面を開けます。端末の管理用 URL は共有しないでください。導入や通常のホームの起動だけでは外部から接続できません。
+
+「図解ツアー」は全8章55場面・38問です。第1章で製品の違いを、第8章で遠隔操作と非公開プールの権限を、図と音声で確認できます。
+
 ## 新しい端末へ移す
 
 1. 元の端末で `ui` を開き、「新しい端末へ」で引き継ぎたい製品を選び、「JSON を保存」を押します。Linux / WSL2 では「稼働を観測」も使えます。観測は名前の一致で、正常に応答できることまでは確認しません。
@@ -107,4 +115,4 @@ Master の管理画面で「Tunnel 計画」を開き、「例を試す」で拠
 
 クラスタに参加するときは、運用者の招待と承認が必要です。本体をダウンロードしても管理権限は付与されません。
 
-[同梱ソフトウェアと教材のクレジット](https://github.com/opaopa6969/opaopa6969.github.io/releases/download/volta-cluster-v0.8.0/NOTICES.txt)
+[同梱ソフトウェアと教材のクレジット](https://github.com/opaopa6969/opaopa6969.github.io/releases/download/volta-cluster-v0.9.0/NOTICES.txt)

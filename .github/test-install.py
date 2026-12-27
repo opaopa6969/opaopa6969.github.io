@@ -122,7 +122,7 @@ class TestInstaller(unittest.TestCase):
 
     def test_known_versions(self):
         # Every supported release needs a separate backup pin on each OS/CPU.
-        self.assertTrue({"v0.1.0", "v0.2.0", "v0.3.0", "v0.4.0", "v0.5.0", "v0.6.0", "v0.7.0"}.issubset(history))
+        self.assertTrue({"v0.1.0", "v0.2.0", "v0.3.0", "v0.4.0", "v0.5.0", "v0.6.0", "v0.7.0", "v0.8.0"}.issubset(history))
         self.assertNotIn(version, history)
         for old in history:
             self.assertIn(old, guide)
