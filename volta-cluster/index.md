@@ -3,7 +3,7 @@ title: Volta Cluster のインストール
 lang: ja
 ---
 
-# Volta Cluster v0.6.0
+# Volta Cluster v0.7.0
 
 **GitHub へのログイン、トークン、GitHub CLI は不要です。** 最初に入るのは Volta Cluster の実行ファイルだけです。管理者権限は使いません。常駐化、PATH の設定、クラスタへの参加や外部公開は行いません。
 
@@ -31,7 +31,7 @@ curl -qfsSL https://opaopa6969.github.io/volta-cluster/install.sh | sh
 
 1. ホームの **「本体更新」→「更新を確認」** を押します。起動時に自動で更新を確認することはありません。右上の「再照合」は製品とクラスタの状態確認に使います。
 2. 起動中の版と公開安定版、容量、退避名を確認し、「v… に更新」を押します。「見送る」で取り消せます。配布情報の署名と本体の SHA-256、OS、CPU を照合してから入れ替えます。
-3. 完了まで端末のホームを起動しておきます。**新版は次の起動で使えます。** 今のホームや Master は動き続けます。ホームを終了すると、そこから起動した Master とデモも終了します。作業が終わってから Ctrl+C で終了し、同じオプションでホームを開き直してください。
+3. 完了まで端末のホームを起動しておきます。**新版は次の起動で使えます。** 今のホームや Master は動き続けます。ホームを終了すると、そこから起動した Master、デモ、サービスも終了します。作業が終わってから Ctrl+C で終了し、同じオプションでホームを開き直してください。
 
 本体の隣に旧版を残します。例は `volta-cluster.v0.6.0`（Windows は `volta-cluster.v0.6.0.exe`）です。同名の退避先があると更新を中止します。導入した製品、設定、認証情報は変わりません。
 
@@ -51,7 +51,7 @@ curl -qfsSL https://opaopa6969.github.io/volta-cluster/install.sh | sh -s -- --u
 
 ## 手元にファイルを用意する
 
-[公開リリース v0.6.0](https://github.com/opaopa6969/opaopa6969.github.io/releases/tag/volta-cluster-v0.6.0) から下の表の2点を同じフォルダーに保存します。Intel / AMD の一般的な PC は x64、Apple Silicon は ARM64 を選びます。リリース下部にある Source code は公開サイト用で、導入には使いません。
+[公開リリース v0.7.0](https://github.com/opaopa6969/opaopa6969.github.io/releases/tag/volta-cluster-v0.7.0) から下の表の2点を同じフォルダーに保存します。Intel / AMD の一般的な PC は x64、Apple Silicon は ARM64 を選びます。リリース下部にある Source code は公開サイト用で、導入には使いません。
 
 | 環境 | インストーラー | x64 用 | ARM64 用 |
 | --- | --- | --- | --- |
@@ -61,13 +61,21 @@ curl -qfsSL https://opaopa6969.github.io/volta-cluster/install.sh | sh -s -- --u
 
 保存したフォルダーで `sh ./install.sh --from .` または `.\install.ps1 -From .` を実行します。通信は発生しません。取得元と内容を確認してから、お使いの端末で許可されたスクリプトを実行してください。
 
-[シェル版](https://github.com/opaopa6969/opaopa6969.github.io/blob/master/volta-cluster/install.sh) と [PowerShell 版](https://github.com/opaopa6969/opaopa6969.github.io/blob/master/volta-cluster/install.ps1) はどちらも、本体の SHA-256 をスクリプト内の固定値と照合します。[ファイル別の SHA-256](https://github.com/opaopa6969/opaopa6969.github.io/releases/download/volta-cluster-v0.6.0/SHA256SUMS) から手元でも確認できます。照合に失敗したら実行を中止し、同じ版を取り直してください。
+[シェル版](https://github.com/opaopa6969/opaopa6969.github.io/blob/master/volta-cluster/install.sh) と [PowerShell 版](https://github.com/opaopa6969/opaopa6969.github.io/blob/master/volta-cluster/install.ps1) はどちらも、本体の SHA-256 をスクリプト内の固定値と照合します。[ファイル別の SHA-256](https://github.com/opaopa6969/opaopa6969.github.io/releases/download/volta-cluster-v0.7.0/SHA256SUMS) から手元でも確認できます。照合に失敗したら実行を中止し、同じ版を取り直してください。
 
 ## 追加製品と認証
 
 **[Console、Platform、Index、Kamishibai など28製品の選び方と対応 OS](apps/)** を確認し、ホームの「追加製品」で「公開版」に絞り込めます。公開版には GitHub Token も `gh` も必要ありません。Bun と cloudflared は必要なときだけ各公式の配布元から取得します。限定版や運用版サーバーを準備する場合は、それぞれの配布元を読む権限が必要です。
 
 「製品を選ぶ」で **「全選択」** を押すと、未導入でこの端末に対応する製品だけが選ばれます。絞り込み中は「表示中を全選択」「表示中を解除」が使えます。「すべて解除」は非表示の選択も消します。取得は導入内容を確認してから始まります。
+
+### 導入した製品を起動する
+
+1. v0.7.0 のホームで「サービスを開く」または「サービス」を押します。最初は **「Web 画面」→ Console または Kamishibai →「起動」→「開く」** を試してください。まとめて起動したいときは「すべて選択」を使えます。
+2. 「名前とポート」で端末名を `node-a` にすると、Console の既定の入口は `http://console.node-a.localhost:18480/` です。開けない場合は「IP で直接開く」を使います。Linux / WSL2 x64 で条件を満たせば「Gateway を起動」で複数の画面を同じポートにまとめられます。
+3. 「稼働を確認」で応答を確かめます。「登録を解除」した画面は IP で直接開けます。製品を終了するには「停止」を押します。
+
+**導入だけで起動する製品はありません。** ブラウザーを閉じても、ホームを実行中はサービスが動き続けます。端末で Ctrl+C を押すと、そのホームから起動した製品も終了します。[起動できる製品と負荷分散の準備](apps/#service-start) を確認してください。図解ツアーの第7章でも手順を試せます。
 
 ### WSL Ubuntu で Platform を試す
 
@@ -95,4 +103,4 @@ Master の管理画面で「Tunnel 計画」を開き、「例を試す」で拠
 
 クラスタに参加するときは、運用者の招待と承認が必要です。本体をダウンロードしても管理権限は付与されません。
 
-[同梱ソフトウェアと教材のクレジット](https://github.com/opaopa6969/opaopa6969.github.io/releases/download/volta-cluster-v0.6.0/NOTICES.txt)
+[同梱ソフトウェアと教材のクレジット](https://github.com/opaopa6969/opaopa6969.github.io/releases/download/volta-cluster-v0.7.0/NOTICES.txt)

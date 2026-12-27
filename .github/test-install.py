@@ -94,6 +94,17 @@ class TestInstaller(unittest.TestCase):
         releases = manifest["releases"]
         self.assertEqual(releases[-1]["version"], version)
         self.assertEqual(releases[0]["version"], "v0.6.0")
+        past = {(name, old): digest for name, digest, old in re.findall(
+            r"(volta-cluster-[a-z0-9-]+):([a-f0-9]{64})\) old=(v[\d.]+)", sh)}
+        for file, body in re.findall(r"\$asset = '([^']+)'[^{]+\$versions = @\{([^}]+)\}", ps):
+            for digest, old in re.findall(r"'([a-f0-9]{64})' = '(v[\d.]+)'", body):
+                past[file, old] = digest
+        self.assertEqual(len(past), len(history) * len(pins))
+        def parts(tag):
+            return tuple(map(int, tag[1:].split(".")))
+        signed = sorted((tag for tag in history if parts(tag) >= parts("v0.6.0")), key=parts)
+        self.assertEqual([entry["version"] for entry in releases], signed + [version])
+        self.assertGreater(parts(version), parts(signed[-1]))
         for release in releases:
             self.assertEqual(set(release["binaries"]), set(pins))
             for file, item in release["binaries"].items():
@@ -102,13 +113,16 @@ class TestInstaller(unittest.TestCase):
                     self.assertEqual(item["sha256"], pins[file])
                 else:
                     self.assertIn(release["version"], history)
-                    self.assertIn(item["sha256"], sh + ps)
-        for word in ["stable.json", "本体更新", "全選択"]:
+                    self.assertEqual(item["sha256"], past[file, release["version"]])
+        for word in ["stable.json", "本体更新", "全選択", "サービスを開く", "apps/#service-start"]:
             self.assertIn(word, guide)
+
+        for word in ('id="service-start"', "端末専用 Gateway", "負荷分散", version):
+            self.assertIn(word, apps)
 
     def test_known_versions(self):
         # Every supported release needs a separate backup pin on each OS/CPU.
-        self.assertTrue({"v0.1.0", "v0.2.0", "v0.3.0", "v0.4.0", "v0.5.0"}.issubset(history))
+        self.assertTrue({"v0.1.0", "v0.2.0", "v0.3.0", "v0.4.0", "v0.5.0", "v0.6.0"}.issubset(history))
         self.assertNotIn(version, history)
         for old in history:
             self.assertIn(old, guide)

@@ -7,7 +7,7 @@ param(
     [switch]$Setup
 )
 $ErrorActionPreference = 'Stop'
-$tag = 'v0.6.0'
+$tag = 'v0.7.0'
 if ($env:OS -ne 'Windows_NT') { throw 'Use install.sh on Unix.' }
 if ($Setup -and ([Console]::IsInputRedirected -or [Console]::IsOutputRedirected)) {
     throw '-Setup requires an interactive console.'
@@ -15,24 +15,26 @@ if ($Setup -and ([Console]::IsInputRedirected -or [Console]::IsOutputRedirected)
 switch ([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString()) {
     'X64' {
         $asset = 'volta-cluster-windows-amd64.exe'
-        $pin = '5bcf31a40bbc24387ced02e04da35dc14e3705a684f42af79ed24a9a2d1c8c5a'
+        $pin = '9e5c6aa189c15d1cf8da45cb2c65e5258aff2b9032c1ff069a5b55b99e7010b9'
         $versions = @{
             '7f05774a6542153f281dd71338e38f1294889495b5836328ee87eccff9634f04' = 'v0.1.0'
             '3aa71a24b849d5a219b3c196ba4f156d4549466a20f91a939444623e4091614f' = 'v0.2.0'
             '441694a4998fd383d87edb1359f4175c8f77ee3f47ceeb26717f4c5ab52a9a6e' = 'v0.3.0'
             'a0a71d98d9ee60d7a1b3d707043d61e7f5308b018f98549c5e75cd7d9306479d' = 'v0.4.0'
             'd69a772e72c44685f15cf07fac29e5dd32a1522aff7cb64cecb3b566097cd863' = 'v0.5.0'
+            '5bcf31a40bbc24387ced02e04da35dc14e3705a684f42af79ed24a9a2d1c8c5a' = 'v0.6.0'
         }
     }
     'Arm64' {
         $asset = 'volta-cluster-windows-arm64.exe'
-        $pin = '88dbf2525f1a3e4482282908fb2a55ab7f0146080728b5bf03affc8d846fb589'
+        $pin = '60db1066d0fb584948f000ab0840f4eb5a216da060f7c7f77e16f156f76e193f'
         $versions = @{
             '86afc5ef399939d45a4ad164905542dbdc78e662c6ea4b13289c270fa02d8fe6' = 'v0.1.0'
             'a2ee52c6eb714485c0e5f7b7d5c6d751f8bb874337878375bd6e901bf55e60a1' = 'v0.2.0'
             'c38daa793cab87f23b7af6157379d5866cb59a27efb31a11318f87f8015ca15c' = 'v0.3.0'
             'a8c6b7abddcf924a23d64f13ab126dd8e7602e242156a123fa9015b4088d86d4' = 'v0.4.0'
             '145722b761e929606669553ff6e0a8b3e1cab6293baa4c5e79e77ad0960996aa' = 'v0.5.0'
+            '88dbf2525f1a3e4482282908fb2a55ab7f0146080728b5bf03affc8d846fb589' = 'v0.6.0'
         }
     }
     default { throw 'Unsupported Windows CPU.' }
