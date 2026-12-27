@@ -7,18 +7,18 @@ param(
     [switch]$Setup
 )
 $ErrorActionPreference = 'Stop'
-$tag = 'v0.3.0'
+$tag = 'v0.4.0'
 if ($env:OS -ne 'Windows_NT') { throw 'Use install.sh on Unix' }
 switch ([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString()) {
     'X64' {
         $asset = 'volta-cluster-windows-amd64.exe'
-        $assetId = 950397228
-        $pin = '441694a4998fd383d87edb1359f4175c8f77ee3f47ceeb26717f4c5ab52a9a6e'
+        $assetId = 950653249
+        $pin = 'a0a71d98d9ee60d7a1b3d707043d61e7f5308b018f98549c5e75cd7d9306479d'
     }
     'Arm64' {
         $asset = 'volta-cluster-windows-arm64.exe'
-        $assetId = 950397298
-        $pin = 'c38daa793cab87f23b7af6157379d5866cb59a27efb31a11318f87f8015ca15c'
+        $assetId = 950653441
+        $pin = 'a8c6b7abddcf924a23d64f13ab126dd8e7602e242156a123fa9015b4088d86d4'
     }
     default { throw 'Unsupported Windows CPU' }
 }
@@ -89,7 +89,7 @@ try {
         if ($access -notmatch '\A[A-Za-z0-9_-]+\z') { throw 'Invalid token format' }
     }
     Write-Host "Volta Cluster $tag ($asset)"
-    Receive-VoltaAsset 950397137 'install.ps1' '557ac18eed8e814be025d4295bfeb1eaf1d5598fb264da581e4b7a26d166251f'
+    Receive-VoltaAsset 950653153 'install.ps1' '15a92e34ec9899a5286824fc5c401c56044fc471e5d3c2dfeb6fab477ef9cdd2'
     Receive-VoltaAsset $assetId $asset $pin
     $access = $null
     Set-Content -LiteralPath (Join-Path $stage 'SHA256SUMS') -Value "$pin  $asset" -Encoding Ascii

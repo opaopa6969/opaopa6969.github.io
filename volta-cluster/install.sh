@@ -62,7 +62,7 @@ fetch() {
 }
 
 install_volta() {
-    tag=v0.3.0
+    tag=v0.4.0
     saved_tty='' source_dir='' upgrade='' setup=''
     dest="$HOME/.local/bin"
     unset access
@@ -87,10 +87,10 @@ install_volta() {
     case "$(uname -m)" in x86_64|amd64) arch=amd64 ;; arm64|aarch64) arch=arm64 ;; *) fail 'Unsupported CPU' ;; esac
     asset=volta-cluster-$os-$arch
     case "$os-$arch" in
-        linux-amd64)  id=950397188; pin=39e94014c3a9595647435ed6d802f0a92d1a06ecaa1a1a3d0ec1be169ae8603d ;;
-        linux-arm64)  id=950397192; pin=5d57980c2429f48ad54434d1848879afde451a978d0d96bab6375f281a222227 ;;
-        darwin-amd64) id=950397138; pin=0a4a8c7935c3fc60c135f4aafcd61bc77273d8da55e3f379282a73f8cc6bc58a ;;
-        darwin-arm64) id=950397135; pin=f4bab7e509d8b3ed1a10b35d9532e0ea33b417d04242c6203f17b02ce5091701 ;;
+        linux-amd64)  id=950653246; pin=8db8cbfa19a6220e81381bb046d6df4e3ed20553ddccc3a53c391ea7eed151ea ;;
+        linux-arm64)  id=950653247; pin=d6a89044b5c6c9df3732c4416e2cabeb23c796361cecbc75a5b2191ed32b5ba6 ;;
+        darwin-amd64) id=950653154; pin=d4d77bcb678522280134ea3ef644ead4e096d17294e22cd94dd4891acd77164c ;;
+        darwin-arm64) id=950653157; pin=9cefdce7a12d1b6cb5f463b805560298cb6b924772c5ef1a86f274bbf307f051 ;;
     esac
     umask 077
     case "$source_dir" in
@@ -105,15 +105,15 @@ install_volta() {
         if [ -z "$access" ]; then
             saved_tty=$(stty -g 2>/dev/null </dev/tty) ||
                 fail 'Private download. Provide GH_TOKEN, GITHUB_TOKEN or --from DIR.'
-            printf 'GitHub token (opaopa6969/volta-cluster, Contents: read, hidden): ' >/dev/tty
             stty -echo </dev/tty
+            printf 'GitHub token (opaopa6969/volta-cluster, Contents: read, hidden): ' >/dev/tty
             IFS= read -r access </dev/tty || fail 'Cannot read token.'
             restore_tty
         fi
         case "$access" in ''|*[!A-Za-z0-9_-]*) fail 'Invalid token format' ;; esac
     fi
     printf 'Volta Cluster %s (%s/%s)\n' "$tag" "$os" "$arch"
-    fetch 950397143 install.sh f1d9d3b488a49af738073edf3c9eeff65a3fb64f7b7a396b4b37459129f23fe6
+    fetch 950653156 install.sh e8e11018b9d172afd4b54901914b1c62903fbaa4764b7d527384ef9f7184ea98
     fetch "$id" "$asset" "$pin"
     unset access response url
     printf '%s  %s\n' "$pin" "$asset" > "$stage/SHA256SUMS"
