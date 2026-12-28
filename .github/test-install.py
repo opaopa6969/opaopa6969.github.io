@@ -126,7 +126,7 @@ class TestInstaller(unittest.TestCase):
 
     def test_known_versions(self):
         # Every supported release needs a separate backup pin on each OS/CPU.
-        self.assertTrue({"v0.1.0", "v0.2.0", "v0.3.0", "v0.4.0", "v0.5.0", "v0.6.0", "v0.7.0", "v0.8.0", "v0.9.0"}.issubset(history))
+        self.assertTrue({"v0.1.0", "v0.2.0", "v0.3.0", "v0.4.0", "v0.5.0", "v0.6.0", "v0.7.0", "v0.8.0", "v0.9.0", "v0.10.0"}.issubset(history))
         self.assertNotIn(version, history)
         for old in history:
             self.assertIn(old, guide)
@@ -204,6 +204,15 @@ class TestInstaller(unittest.TestCase):
         for case in ("refuse", "bad-upgrade", "backup"):
             with self.subTest(case=case):
                 self.probe(case, old="v0.9.0")
+
+    def test_keep_v0100_on_failed_upgrade(self):
+        for case in ("refuse", "bad-upgrade", "backup"):
+            with self.subTest(case=case):
+                self.probe(case, old="v0.10.0")
+
+    def test_pairing_guide(self):
+        for step in ("ssh pair --help", "ssh pair cancel", "照合値", "逆方向", "--purpose master", "ssh remove"):
+            self.assertIn(step, guide)
 
     def test_install(self):
         for case in ("direct", "offline", "missing", "lost", "302", "401", "403", "404", "503",
