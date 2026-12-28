@@ -3,7 +3,7 @@ title: Volta Cluster のインストール
 lang: ja
 ---
 
-# Volta Cluster v0.10.0
+# Volta Cluster v0.11.0
 
 **GitHub へのログイン、トークン、GitHub CLI は不要です。** 最初に入るのは Volta Cluster の実行ファイルだけです。管理者権限は使いません。常駐化、PATH の設定、クラスタへの参加や外部公開は行いません。
 
@@ -63,9 +63,9 @@ curl -qfsSL https://opaopa6969.github.io/volta-cluster/install.sh | sh
 
 v0.8.0 以降は新版の起動や初期確認に失敗すると、使用中のホームを残して本体も旧版に戻します。復元したことを確認し、原因を解消してから再試行してください。他の処理でファイルが変わった場合など、復元できないときは上書きせずお知らせします。切り替え完了後の障害や電源断は自動復元の対象外です。
 
-本体の隣に旧版を残します。v0.9.0 から更新する場合は `volta-cluster.v0.9.0`（Windows は `volta-cluster.v0.9.0.exe`）です。同名の退避先があると更新を中止します。導入した製品、設定、認証情報は変わりません。
+本体の隣に旧版を残します。v0.10.0 から更新する場合は `volta-cluster.v0.10.0`（Windows は `volta-cluster.v0.10.0.exe`）です。v0.9.0 など以前の版も、それぞれの版名で退避します。同名の退避先があると更新を中止します。導入した製品、設定、認証情報は変わりません。
 
-**別の端末や常駐中のプロセスは個別に更新してください。** 作業を終えたら、ホームや各端末の `serve` を同じ起動オプションで開き直します。Master、Worker、管理用 CLI を v0.10.0 に揃えてから、新しい担当の起動や資源を予約する依頼を使います。
+**別の端末や常駐中のプロセスは個別に更新してください。** 作業を終えたら、ホームや各端末の `serve` を同じ起動オプションで開き直します。Master、Worker、管理用 CLI を v0.11.0 に揃えてから、新しい担当の起動や資源を予約する依頼を使います。
 
 `job plan` で資源割り当ての HTTP 404 が表示された場合は、起動中の Master の版を確認します。`volta-cluster version` に表示されるのは、いま実行したファイルの版です。更新後に常駐プロセスを再起動してから、管理画面で各端末の最終報告時刻と空き容量を確認してください。
 
@@ -89,7 +89,7 @@ curl -qfsSL https://opaopa6969.github.io/volta-cluster/install.sh | sh -s -- --u
 
 ## 手元にファイルを用意する
 
-[公開リリース v0.10.0](https://github.com/opaopa6969/opaopa6969.github.io/releases/tag/volta-cluster-v0.10.0) から下の表の2点を同じフォルダーに保存します。Intel / AMD の一般的な PC は x64、Apple Silicon は ARM64 を選びます。リリース下部にある Source code は公開サイト用で、導入には使いません。
+[公開リリース v0.11.0](https://github.com/opaopa6969/opaopa6969.github.io/releases/tag/volta-cluster-v0.11.0) から下の表の2点を同じフォルダーに保存します。Intel / AMD の一般的な PC は x64、Apple Silicon は ARM64 を選びます。リリース下部にある Source code は公開サイト用で、導入には使いません。
 
 | 環境 | インストーラー | x64 用 | ARM64 用 |
 | --- | --- | --- | --- |
@@ -99,7 +99,7 @@ curl -qfsSL https://opaopa6969.github.io/volta-cluster/install.sh | sh -s -- --u
 
 保存したフォルダーで `sh ./install.sh --from .` または `.\install.ps1 -From .` を実行します。通信は発生しません。取得元と内容を確認してから、お使いの端末で許可されたスクリプトを実行してください。
 
-[シェル版](https://github.com/opaopa6969/opaopa6969.github.io/blob/master/volta-cluster/install.sh) と [PowerShell 版](https://github.com/opaopa6969/opaopa6969.github.io/blob/master/volta-cluster/install.ps1) はどちらも、本体の SHA-256 をスクリプト内の固定値と照合します。[ファイル別の SHA-256](https://github.com/opaopa6969/opaopa6969.github.io/releases/download/volta-cluster-v0.10.0/SHA256SUMS) から手元でも確認できます。照合に失敗したら実行を中止し、同じ版を取り直してください。
+[シェル版](https://github.com/opaopa6969/opaopa6969.github.io/blob/master/volta-cluster/install.sh) と [PowerShell 版](https://github.com/opaopa6969/opaopa6969.github.io/blob/master/volta-cluster/install.ps1) はどちらも、本体の SHA-256 をスクリプト内の固定値と照合します。[ファイル別の SHA-256](https://github.com/opaopa6969/opaopa6969.github.io/releases/download/volta-cluster-v0.11.0/SHA256SUMS) から手元でも確認できます。照合に失敗したら実行を中止し、同じ版を取り直してください。
 
 ## 追加製品と認証
 
@@ -137,6 +137,22 @@ v0.4.0 で「配布物を取得できません」と表示された場合は、�
 
 ### SSH で一時的につなぐ
 
+#### 管理ログインがまだない場合
+
+両端で **v0.11.0 以降** を使います。ホームの図解ツアーで「ssh pair」を検索し、**「SSH の初回登録を練習」** で試せます。練習中は実際の鍵を作成しません。
+
+送信側を A、受け手を B とします。A が Worker、B が Master であれば、参加には A → B の片方向だけで十分です。逆方向も使う場合は、A と B を入れ替えて別々に鍵を作り、受け手がそれぞれ承認します。片方を取り消しても逆方向は残ります。
+
+1. B で `volta-cluster ssh pair --help` を開きます。B に既存の SSH 待受が必要です。Windows では Linux 側の WSL を受け手にできます。Windows ネイティブは送信側のみです。
+2. B が `offer` で10分間の案内を発行します。既定の `check` は専用鍵の認証確認だけです。Master へ接続する場合は、最初から `--purpose master` で対象を指定します。
+3. A は受け取った案内を `inspect` で開き、B の画面と接続方向、アカウント、接続先、指紋、用途、期限、案内の照合値を確認します。`request` で新しい専用鍵を作り、公開申請だけを B に渡します。
+4. B は `stage` で申請を受け取り、`review` の表示と A の画面を別の手段で照合します。**申請の照合値は案内とは別の64桁です。** 対象と値が一致した場合だけ、B の端末で `approve` を実行します。
+5. A が `finish` で専用鍵による接続を確認します。承認前は B の `volta-cluster ssh pair list` で番号を確認し、`volta-cluster ssh pair cancel --id '登録番号' --confirm` で取り消せます。承認後の確認と撤去は下記の `check`・`remove`・`revoke` を使います。
+
+登録だけでは一般のログイン、任意の転送やクラスタ参加は許可されません。申請には端末や接続先の情報を含むため、公開や Git への登録は避けてください。
+
+#### 管理ログインがある場合
+
 すでに SSH ホスト鍵を照合して管理ログインできる場合は、Worker の手元で `volta-cluster ssh plan --host station` を実行します。`station` は実際の接続先に置き換え、相手で特定のスペースを使う場合は `--remote-space fleet` のように追加します。受け手は Linux・WSL・macOS の標準保存先で、127.0.0.1 に待ち受ける Master が対象です。Windows は送信側のみです。
 
 1. 接続先と Master 指紋を別の手段で照合して、表示された `ssh register` の案を実行します。秘密鍵は送信側に残り、固定の Master への接続と確認に使える期限付きの公開鍵を自動で登録します。
@@ -159,4 +175,4 @@ Master の管理画面で「Tunnel 計画」を開き、「例を試す」で拠
 
 クラスタに参加するときは、運用者の招待と承認が必要です。本体をダウンロードしても管理権限は付与されません。
 
-[同梱ソフトウェアと教材のクレジット](https://github.com/opaopa6969/opaopa6969.github.io/releases/download/volta-cluster-v0.10.0/NOTICES.txt)
+[同梱ソフトウェアと教材のクレジット](https://github.com/opaopa6969/opaopa6969.github.io/releases/download/volta-cluster-v0.11.0/NOTICES.txt)
