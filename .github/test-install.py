@@ -34,7 +34,7 @@ case = os.environ["CASE"]
 if case == "lost":
     sys.exit(22)
 out = Path(params[params.index("-o") + 1])
-out.write_bytes(b"altered" if case == "bad" else b"fixture binary\n")
+out.write_bytes(b"altered" if case in ("bad", "bad-upgrade") else b"fixture binary\n")
 print(case if case.isdecimal() else "200")
 """
 
@@ -48,6 +48,8 @@ class TestInstaller(unittest.TestCase):
     def test_release(self):
         self.assertEqual(version, re.search(r"tag = '(v[\d.]+)'", ps)[1])
         self.assertIn("volta-cluster-" + version, guide)
+        for name in ("SHA256SUMS", "NOTICES.txt"):
+            self.assertIn(f"{download}/volta-cluster-{version}/{name}", guide)
         self.assertIn("[追加製品の案内](apps/", guide)
         self.assertIn("install --edition current volta-platform", guide)
         self.assertIn("volta-cluster machine plan", apps)
@@ -110,6 +112,8 @@ class TestInstaller(unittest.TestCase):
             for file, item in release["binaries"].items():
                 self.assertTrue(0 < item["size"] <= 128 * 1024 * 1024)
                 if release["version"] == version:
+                    # Both public installers cap downloads at 64 MiB.
+                    self.assertLessEqual(item["size"], 64 * 1024 * 1024)
                     self.assertEqual(item["sha256"], pins[file])
                 else:
                     self.assertIn(release["version"], history)
@@ -122,7 +126,7 @@ class TestInstaller(unittest.TestCase):
 
     def test_known_versions(self):
         # Every supported release needs a separate backup pin on each OS/CPU.
-        self.assertTrue({"v0.1.0", "v0.2.0", "v0.3.0", "v0.4.0", "v0.5.0", "v0.6.0", "v0.7.0", "v0.8.0"}.issubset(history))
+        self.assertTrue({"v0.1.0", "v0.2.0", "v0.3.0", "v0.4.0", "v0.5.0", "v0.6.0", "v0.7.0", "v0.8.0", "v0.9.0"}.issubset(history))
         self.assertNotIn(version, history)
         for old in history:
             self.assertIn(old, guide)
@@ -151,7 +155,7 @@ class TestInstaller(unittest.TestCase):
                 args += ["--from", d]
                 if case == "offline":
                     (home / asset).write_bytes(fixture)
-            if case == "upgrade" or case == "refuse" or case == "backup":
+            if case in ("upgrade", "refuse", "backup", "bad-upgrade"):
                 target.write_bytes(previous)
                 target.chmod(0o700)
             if case == "backup":
@@ -193,6 +197,13 @@ class TestInstaller(unittest.TestCase):
                     self.assertEqual(previous, backup.read_bytes())
                 if case == "backup":
                     self.assertEqual(b"safe", backup.read_bytes())
+                if case in ("refuse", "bad-upgrade"):
+                    self.assertFalse(backup.exists())
+
+    def test_keep_v090_on_failed_upgrade(self):
+        for case in ("refuse", "bad-upgrade", "backup"):
+            with self.subTest(case=case):
+                self.probe(case, old="v0.9.0")
 
     def test_install(self):
         for case in ("direct", "offline", "missing", "lost", "302", "401", "403", "404", "503",
