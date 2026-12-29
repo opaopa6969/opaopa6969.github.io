@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{{ page.title | escape }}</title>
+  <meta name="description" content="{{ page.description | escape }}">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="canonical" href="https://opaopa6969.github.io{{ page.url }}">
+  <meta property="og:locale" content="ja_JP">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Volta Cluster">
+  <meta property="og:title" content="{{ page.title | escape }}">
+  <meta property="og:description" content="{{ page.description | escape }}">
+  <meta property="og:url" content="https://opaopa6969.github.io{{ page.url }}">
+  <meta property="og:image" content="https://opaopa6969.github.io/volta-cluster/assets/network.webp">
+  <meta property="og:image:alt" content="ノート PC、サーバー、GPU 搭載機、小型 PC をつなぐ Volta Cluster">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/volta-cluster/assets/volta.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/volta-cluster/assets/volta.css">
+  <script src="/volta-cluster/assets/volta.js" defer></script>
+</head>
+<body id="top">
+  <a class="skip" href="#main">本文へ移動</a>
+  <header class="masthead">
+    <div class="wrap bar">
+      <a href="/volta-cluster/" class="brand">
+        <img src="/volta-cluster/assets/volta.svg" width="36" height="38" alt="">
+        Volta Cluster
+      </a>
+      <button id="menu" type="button" hidden aria-controls="primary" aria-expanded="false" aria-label="メニュー"><span></span></button>
+      <nav id="primary" aria-label="メイン">
+        <a href="/volta-cluster/#features">できること</a>
+        <a href="/volta-cluster/#demo">体験デモ</a>
+        <a href="/volta-cluster/#products">追加製品</a>
+        <a href="/volta-cluster/#faq">よくある質問</a>
+        <a href="/volta-cluster/#guide">導入ガイド</a>
+      </nav>
+      <a href="/volta-cluster/#install" class="button primary header-cta">{% include volta-icon.html name="download" %}インストール</a>
+    </div>
+  </header>
+  <main id="main">
+    {% if page.release %}
+      {% include volta-overview.html %}
+      {% include volta-demo.html %}
+      {% include volta-products.html %}
+      {{ content }}
+    {% else %}
+      <article class="prose catalog wrap">
+        <a class="text-link back" href="/volta-cluster/#products">{% include volta-icon.html name="right" %}Volta Cluster の製品紹介に戻る</a>
+        {{ content }}
+      </article>
+    {% endif %}
+  </main>
+  <footer>
+    <div class="wrap">
+      <a class="brand" href="/volta-cluster/"><img src="/volta-cluster/assets/volta.svg" width="28" height="30" alt="">Volta Cluster</a>
+      <nav aria-label="関連ページ">
+        <a href="/volta-cluster/#install">インストール</a>
+        <a href="/volta-cluster/#guide">導入・更新ガイド</a>
+        <a href="/volta-cluster/apps/">追加製品一覧</a>
+        <a href="#top">ページの先頭へ ↑</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

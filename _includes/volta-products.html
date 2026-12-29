@@ -1,0 +1,77 @@
+<section class="wrap section teams" aria-labelledby="teams-title">
+  <div>
+    <p class="eyebrow" lang="en">Collaboration</p>
+    <h2 id="teams-title">別の拠点にも、<br>仕事を頼めます。</h2>
+    <p>たとえば、自宅でコードを書き、共同開発者のマシンでテストを実行する。お互いのクラスタを別々に管理しながら、相手が許可した担当に依頼を送れます。</p>
+    <p>エージェント同士の会話では、編集するファイル名も共有できます。作業が重なりそうなときに、先に分担を決めておけます。</p>
+    <a href="#クラスタの状態を見て操作する" class="text-link">クラスタの参加手順を読む {% include volta-icon.html name="right" %}</a>
+  </div>
+  <figure class="peers">
+    <div class="peer-map" aria-hidden="true">
+      <span>自宅</span><span>共同開発者</span>
+      <div class="hub">{% include volta-icon.html name="nodes" %}Master A</div>
+      <div class="peer-link">依頼<span>→</span></div>
+      <div class="hub">{% include volta-icon.html name="nodes" %}Master B</div>
+      <div class="worker">{% include volta-icon.html name="terminal" %}コードを書く</div>
+      <div class="worker">{% include volta-icon.html name="server" %}テストを実行</div>
+    </div>
+    <figcaption>依頼は自宅の管理役（Master A）から相手の管理役（Master B）へ。実行役（Worker）はそれぞれの管理下に残ります。</figcaption>
+  </figure>
+</section>
+
+<section id="products" class="products section" aria-labelledby="products-title">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow" lang="en">Volta ecosystem</p>
+      <h2 id="products-title">必要な製品を、あとから追加。</h2>
+      <p>最初に入るのは Volta Cluster 本体だけ。端末管理や図解ツアーから始めて、<br class="wide">用途に合わせてホームの「追加製品」から選べます。</p>
+    </div>
+    <ul class="product-grid">
+      <li>{% include volta-icon.html name="grid" %}<div><h3>Volta Index</h3><p>登録した Web 画面を一覧にして、使いたいサービスを開く。</p></div></li>
+      <li>{% include volta-icon.html name="sliders" %}<div><h3>Volta Console</h3><p>手元のサービス台帳を編集し、ポートの重複や MCP の設定を調べる。</p></div></li>
+      <li>{% include volta-icon.html name="stack" %}<div><h3>Volta Platform</h3><p>コマンドラインから構成を確認し、サービスの配備を管理する。</p></div></li>
+      <li>{% include volta-icon.html name="nodes" %}<div><h3>Volta MCP</h3><p>対応する AI クライアントから台帳を調べ、必要なツールを呼び出す。</p></div></li>
+      <li>{% include volta-icon.html name="split" %}<div><h3>Volta Gateway</h3><p>サービスへの入口をまとめ、名前や稼働状態に応じて転送先を選ぶ。</p></div></li>
+      <li>{% include volta-icon.html name="shield" %}<div><h3>Volta Auth Server</h3><p>複数のサービスで使うアカウントやログインを管理する。</p></div></li>
+      <li>{% include volta-icon.html name="globe" %}<div><h3>Sekisho（関所）</h3><p>端末からの通信に対し、通過を許可する条件と遮断する条件を設定する。</p></div></li>
+      <li>{% include volta-icon.html name="screen" %}<div><h3>Kamishibai</h3><p>台本を編集して試写し、図解や説明を文章や動画に仕上げる。</p></div></li>
+    </ul>
+    <div class="catalog-link">
+      <a class="button secondary" href="apps/">公開 28 製品と対応 OS を見る {% include volta-icon.html name="right" %}</a>
+      <p>製品によって、対応 OS や必要な実行環境、配布パッケージで使える機能が異なります。</p>
+    </div>
+  </div>
+</section>
+
+<section class="wrap section faq" id="faq" aria-labelledby="faq-title">
+  <div>
+    <p class="eyebrow" lang="en">FAQ</p>
+    <h2 id="faq-title">よくある質問</h2>
+  </div>
+  <div class="questions">
+    <details>
+      <summary>PC が 1 台だけでも試せますか？</summary>
+      <p>はい。ホームの「図解ツアー」では目的別に設定の理由と手順を確認できます。一時デモでは複数の端末があるときの操作を体験できます。どちらもアカウントは不要です。</p>
+    </details>
+    <details>
+      <summary>AI の契約や GitHub アカウントは必要ですか？</summary>
+      <p>本体や公開パッケージを取得するとき、GitHub へのログインは不要です。機器の状態確認だけなら AI も使いません。統括や設定ヘルプから AI に質問するときは、手元の Codex CLI とログインが必要で、利用料がかかる場合があります。限定パッケージには配布元の閲覧権限が必要です。</p>
+    </details>
+    <details>
+      <summary>インストールすると外部から操作できるようになりますか？</summary>
+      <p>いいえ。最初に開くホームは端末内で使います。クラスタへの参加には招待、指紋の照合、管理者の承認が必要です。離れた場所から管理する場合は、別途 HTTPS と本人認証を設定した遠隔ホームを用意します。</p>
+    </details>
+    <details>
+      <summary>別のネットワークから参加するには？</summary>
+      <p>両側から接続できる Worker 専用中継や、利用できる閉域網を用意します。一時的な SSH 接続には専用鍵を使えます。接続する方向ごとに鍵を作り、受け手が照合して承認します。秘密鍵は接続を開始する端末に残ります。<a href="#ssh-で一時的につなぐ">SSH の手順を見る</a></p>
+    </details>
+    <details>
+      <summary>個人用と会社用のクラスタを分けられますか？</summary>
+      <p>同じマシンにも複数のスペースを作れます。個人、テナント、会社の区分は整理用です。管理者を分けたいときは OS アカウントとファイルのアクセス権も分けてください。</p>
+    </details>
+    <details>
+      <summary>構成を Git で管理したり、別の PC に移したりできますか？</summary>
+      <p>クラスタの設定は JSON に書き出して Git で差分を確認し、端末や経路を図にできます。機器名や所属が含まれるので非公開で管理してください。別の PC では、<a href="#新しい端末へ移す">製品の一覧を渡して再インストール</a>できます。データや認証情報は個別に移行します。</p>
+    </details>
+  </div>
+</section>

@@ -44,6 +44,42 @@ def executable(path, text):
     path.chmod(0o700)
 
 
+class TestPublicPages(unittest.TestCase):
+    def test_start_commands(self):
+        # JavaScript が無効な場合の表示とコピー元は同じコードブロックを使う。
+        url = "https://opaopa6969.github.io/volta-cluster/"
+        self.assertIn(f"\nrelease: {version}\n", guide)
+        blocks = re.findall(r"^```(?:sh|powershell)\n(.*?)\n```", guide.split('id="guide"')[0], re.M | re.S)
+        self.assertEqual(blocks, [
+            f'curl -qfsSL {url}install.sh | sh\n"$HOME/.local/bin/volta-cluster" ui',
+            f"& ([scriptblock]::Create((Invoke-RestMethod '{url}install.ps1')))\n"
+            r'& "$env:LOCALAPPDATA\Programs\volta-cluster\volta-cluster.exe" ui',
+        ])
+
+    def test_landing_destinations(self):
+        for document in (guide, apps):
+            self.assertIn("\nlayout: volta\n", document)
+        source = (root.parent / "_layouts/volta.html").read_text()
+        for name in re.findall(r"{% include (volta-[\w-]+\.html) %}", source):
+            source += (root.parent / "_includes" / name).read_text()
+        source += guide
+        ids = re.findall(r'\bid="([^"]+)"', source)
+        self.assertEqual(len(ids), len(set(ids)))
+        destinations = set(re.findall(r'href="(?:/volta-cluster/)?#([^"]+)"', source))
+        self.assertTrue({"install", "guide", "gpu", "agents", "routing", "faq", "products"} <= destinations)
+        self.assertFalse(destinations - set(ids))
+        assets = set(re.findall(r'(?:src|href)="(?:/volta-cluster/)?assets/([\w.-]+)"', source))
+        self.assertTrue({"volta.css", "volta.js", "network.webp"} <= assets)
+        for name in assets:
+            path = root / "assets" / name
+            self.assertGreater(path.stat().st_size, 0)
+            if path.suffix == ".webp":
+                self.assertEqual(path.read_bytes()[8:12], b"WEBP")
+        symbols = (root / "assets/icons.svg").read_text()
+        for name in set(re.findall(r'include volta-icon\.html name="([^"]+)"', source)):
+            self.assertIn(f'<symbol id="{name}"', symbols)
+
+
 class TestInstaller(unittest.TestCase):
     def test_release(self):
         self.assertEqual(version, re.search(r"tag = '(v[\d.]+)'", ps)[1])

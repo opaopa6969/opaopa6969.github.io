@@ -2,10 +2,20 @@ name: Volta Cluster install
 on:
   pull_request:
     branches: [master]
-    paths: ['volta-cluster/**', '.github/workflows/cluster-install.yml', '.github/test-install.py']
+    paths:
+      - 'volta-cluster/**'
+      - '_layouts/volta.html'
+      - '_includes/volta-*.html'
+      - '.github/workflows/cluster-install.yml'
+      - '.github/test-install.py'
   push:
     branches: [master]
-    paths: ['volta-cluster/**', '.github/workflows/cluster-install.yml', '.github/test-install.py']
+    paths:
+      - 'volta-cluster/**'
+      - '_layouts/volta.html'
+      - '_includes/volta-*.html'
+      - '.github/workflows/cluster-install.yml'
+      - '.github/test-install.py'
 
 permissions:
   contents: read
