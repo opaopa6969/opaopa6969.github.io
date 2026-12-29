@@ -1,12 +1,14 @@
 ---
-title: 必要な Volta 製品を選ぶ
+layout: volta
+title: 必要な Volta 製品を選ぶ | Volta Cluster
+description: 追加製品の使い分け、対応 OS と導入条件、サービスの起動や負荷分散、別の端末への移行手順を案内します。
 lang: ja
 permalink: /volta-cluster/apps/
 ---
 
 # 必要な Volta 製品を選ぶ
 
-[Volta Cluster の導入](../) とは別に、使いたい製品だけを選べます。[追加製品の公開バイナリ](https://github.com/opaopa6969/opaopa6969.github.io/releases/tag/volta-apps-v0.5.0) は28製品、OS・CPU 別で54本です。公開パッケージの取得に GitHub へのログイン、トークン、GitHub CLI は不要です。
+[Volta Cluster の導入](../#install) とは別に、使いたい製品だけを選べます。[追加製品の公開バイナリ](https://github.com/opaopa6969/opaopa6969.github.io/releases/tag/volta-apps-v0.5.0) は28製品、OS・CPU 別で54本です。公開パッケージの取得に GitHub へのログイン、トークン、GitHub CLI は不要です。
 
 ## やりたいことから選ぶ
 

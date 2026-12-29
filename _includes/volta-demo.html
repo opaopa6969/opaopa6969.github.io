@@ -1,0 +1,123 @@
+<section id="demo" class="demo section" aria-labelledby="demo-title">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow" lang="en">Interactive demo</p>
+      <h2 id="demo-title">マシンがつながると、どう変わる？</h2>
+      <p>架空の端末を使った操作例です。実機への接続や AI への送信は行いません。</p>
+    </div>
+    <nav class="demo-nav" aria-label="試す内容">
+      <a href="#gpu">{% include volta-icon.html name="chip" %}GPU 選択</a>
+      <a href="#agents">{% include volta-icon.html name="agent" %}統括 AI</a>
+      <a href="#routing">{% include volta-icon.html name="split" %}負荷分散</a>
+    </nav>
+    <noscript><p>JavaScript を有効にすると、下の例で条件を切り替えられます。</p></noscript>
+    <article class="example" id="gpu" aria-labelledby="gpu-title">
+      <div class="scenario">
+        <h3 id="gpu-title">このモデル、どこで動く？</h3>
+        <p>空きメモリが必要量に届く GPU を探します。下のボタンで、モデルが使うメモリ量を変えてみてください。</p>
+        <fieldset hidden>
+          <legend>必要な GPU メモリ（VRAM）</legend>
+          <div class="options">
+            <label><input type="radio" name="memory" value="8">8 GiB</label>
+            <label><input type="radio" name="memory" value="12" checked>12 GiB</label>
+            <label><input type="radio" name="memory" value="20">20 GiB</label>
+          </div>
+        </fieldset>
+        <p class="hint">この例では GPU 1 枚の空きで判定します。実際の依頼には、承認済みの端末で実行プログラムとモデルの準備が必要です。</p>
+        <a class="screen-link text-link" href="assets/placement.webp" data-title="実行先の選択" data-description="VRAM の必要量を入力し、GPU ごとの空き容量や対象外の理由を見て、実行先を選ぶ画面。">
+          {% include volta-icon.html name="screen" %}実際の画面例を見る
+        </a>
+      </div>
+      <div class="panel">
+        <div class="panel-head">{% include volta-icon.html name="nodes" %} 実行先の候補 <span>サンプル</span></div>
+        <ul class="machines">
+          <li>
+            <div><strong>iris</strong><span>空き 10 / 24 GiB</span></div>
+            <progress value="10" max="24" aria-label="iris の空き VRAM"></progress>
+            <span class="status">2 GiB 不足</span>
+          </li>
+          <li class="available">
+            <div><strong>cobalt</strong><span>空き 16 / 24 GiB</span></div>
+            <progress value="16" max="24" aria-label="cobalt の空き VRAM"></progress>
+            <span class="status">実行候補</span>
+          </li>
+          <li data-offline>
+            <div><strong>lumen</strong><span>最終報告が古いため除外</span></div>
+            <span class="status">期限切れ</span>
+          </li>
+        </ul>
+        <p class="outcome" role="status" aria-atomic="true">12 GiB を確保できるのは cobalt です。</p>
+      </div>
+    </article>
+
+    <article class="example" id="agents" aria-labelledby="agents-title">
+      <div class="scenario">
+        <h3 id="agents-title">今、判断が必要な案件は？</h3>
+        <p>別々のマシンで作業する担当者の報告を、統括がまとめます。質問を選んで、答えがどう変わるか見てみましょう。</p>
+        <fieldset hidden>
+          <legend>統括への質問</legend>
+          <div class="options">
+            <label><input type="radio" name="question" value="summary" checked>全案件の進捗</label>
+            <label><input type="radio" name="question" value="decision">判断待ちの案件</label>
+          </div>
+        </fieldset>
+        <p class="hint">統括への相談には、手元の Codex CLI とログインが必要です。質問と登録した担当の報告などを AI に送信します。Volta Index は任意です。</p>
+        <a class="screen-link text-link" href="assets/director.webp" data-title="統括エージェント" data-description="統括との会話と 4 件の担当を一緒に表示。星空図鑑の回答に「要判断」の印が付いています。">
+          {% include volta-icon.html name="screen" %}実際の画面例を見る
+        </a>
+      </div>
+      <div class="panel">
+        <div class="panel-head">{% include volta-icon.html name="agent" %} 統括との会話 <span>回答例</span></div>
+        <div class="reports">
+          <div><strong>朝市マップ</strong>地図の表示<span>確認済み</span></div>
+          <div><strong>星空図鑑</strong>星座の検索<span>判断待ち</span></div>
+        </div>
+        <div class="chat" role="status" aria-atomic="true">
+          <p class="question">それぞれの案件はどこまで進んだ？</p>
+          <p class="answer">朝市マップは地図の表示を改善し、スマートフォンでの動作確認も終えました。星空図鑑は英語の星座名でも検索できるようにするか、判断を待っています。</p>
+        </div>
+      </div>
+    </article>
+
+    <article class="example" id="routing" aria-labelledby="routing-title">
+      <div class="scenario">
+        <h3 id="routing-title">1 台を保守に入れたら？</h3>
+        <p>2 台で動く Console に、同じ名前でアクセスします。どちらかを保守中に切り替えて、次のリクエストが届く先を確認できます。</p>
+        <fieldset hidden>
+          <legend>保守中にする端末</legend>
+          <div class="options">
+            <label><input type="checkbox" value="east">east</label>
+            <label><input type="checkbox" value="west">west</label>
+          </div>
+        </fieldset>
+        <p class="hint">本番では対応する製品と Gateway を用意し、登録した転送先の稼働を確認します。アプリのデータやログイン状態は別途管理します。</p>
+        <a class="screen-link text-link" href="assets/cluster-web-ready.webp" data-title="稼働中のノードへの振り分け" data-description="Console と Index の共通名から east と west への転送経路を表示。端末ごとに重みや成功件数を確認できます。">
+          {% include volta-icon.html name="screen" %}実際の画面例を見る
+        </a>
+      </div>
+      <div class="panel">
+        <div class="panel-head">{% include volta-icon.html name="split" %} サービスの転送先 <span>サンプル</span></div>
+        <div class="route-map">
+          <div class="source">{% include volta-icon.html name="globe" %} Console の共通アドレス</div>
+          <div class="destinations">
+            <div class="dest available">{% include volta-icon.html name="server" %}<strong>east</strong><span class="status">転送先</span></div>
+            <div class="dest available">{% include volta-icon.html name="server" %}<strong>west</strong><span class="status">転送先</span></div>
+          </div>
+        </div>
+        <p class="outcome" role="status" aria-atomic="true">両方の端末が稼働中です。2 台に振り分けます。</p>
+      </div>
+    </article>
+  </div>
+</section>
+
+<dialog class="preview" aria-labelledby="preview-title" aria-describedby="preview-note">
+  <header>
+    <h2 id="preview-title">画面例</h2>
+    <button type="button" aria-label="画面例を閉じる">×</button>
+  </header>
+  <img alt="">
+  <div class="preview-foot">
+    <p id="preview-note">v0.11.0 の画面例です。テスト用のデータを表示しています。</p>
+    <a href="assets/placement.webp" target="_blank" rel="noopener">画像を開く {% include volta-icon.html name="external" %}</a>
+  </div>
+</dialog>

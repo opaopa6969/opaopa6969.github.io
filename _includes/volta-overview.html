@@ -1,0 +1,52 @@
+<section class="hero" aria-labelledby="intro">
+  <div class="wrap hero-layout">
+    <div class="intro">
+      <a class="release" href="https://github.com/opaopa6969/opaopa6969.github.io/releases/tag/volta-cluster-{{ page.release }}">
+        <strong>{{ page.release }}</strong> リリース情報 {% include volta-icon.html name="external" %}
+      </a>
+      <h1 id="intro">複数のマシンを、<br><span>ひとつのチームに。</span></h1>
+      <p>手元の PC から別拠点のサーバーまで、まとめて管理。<br class="intro-break">空き GPU に仕事を割り振り、AI エージェントの進捗や<br class="intro-break">サービスの稼働状況をひとつの画面で確認できます。</p>
+      <div class="actions">
+        <a class="button primary" href="#install">{% include volta-icon.html name="download" %}インストール</a>
+        <a class="button secondary" href="#demo">{% include volta-icon.html name="play" %}デモを試す</a>
+      </div>
+      <ul class="platforms" aria-label="本体の対応環境">
+        <li>{% include volta-icon.html name="windows" %}Windows</li>
+        <li>{% include volta-icon.html name="terminal" %}WSL2</li>
+        <li>{% include volta-icon.html name="mac" %}macOS</li>
+        <li>{% include volta-icon.html name="linux" %}Linux</li>
+      </ul>
+    </div>
+    <div class="hero-art">
+      <img src="assets/network.webp" width="1536" height="1024" fetchpriority="high"
+           alt="Volta Cluster を中心にノート PC、サーバー、GPU 搭載機、小型 PC をつないだ構成例">
+    </div>
+  </div>
+</section>
+
+<section id="features" class="wrap section" aria-labelledby="features-title">
+  <div class="section-head">
+    <p class="eyebrow" lang="en">Features</p>
+    <h2 id="features-title">Volta Cluster でできること</h2>
+  </div>
+  <div class="feature-grid">
+    <a class="feature" href="#gpu">
+      <span class="tile">{% include volta-icon.html name="nodes" %}</span>
+      <h3>マシンの空きを見渡す</h3>
+      <p>CPU、メモリ、ディスク、GPU をマシンごとに一覧表示。ローカル LLM に必要な容量を指定して、実行できる端末を探せます。</p>
+      <span class="text-link">GPU の割り当てを試す {% include volta-icon.html name="right" %}</span>
+    </a>
+    <a class="feature" href="#agents">
+      <span class="tile">{% include volta-icon.html name="agent" %}</span>
+      <h3>AI エージェントをまとめる</h3>
+      <p>複数の案件の進み具合を統括 AI に質問。担当と直接話したり、許可した端末で新しい担当を起動したりできます。</p>
+      <span class="text-link">統括との会話を見る {% include volta-icon.html name="right" %}</span>
+    </a>
+    <a class="feature" href="#routing">
+      <span class="tile">{% include volta-icon.html name="split" %}</span>
+      <h3>サービスの負荷を分ける</h3>
+      <p>複数の端末で動く Web 画面に、ひとつの名前でアクセス。保守する端末を転送先から外し、稼働中の端末にリクエストを送れます。</p>
+      <span class="text-link">転送先を切り替える {% include volta-icon.html name="right" %}</span>
+    </a>
+  </div>
+</section>
